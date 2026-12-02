@@ -25,7 +25,7 @@ a{color:inherit}
 .wl .wl-tags{position:absolute;right:8px;bottom:7px;z-index:1;display:inline-flex;flex-wrap:nowrap;gap:3px;max-width:calc(100% - 40px);justify-content:flex-end;overflow:hidden;pointer-events:none}
 .wl:hover .wl-tags,.wl:focus-within .wl-tags{right:30px}
 .wl .wl-tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;background:#EEF2FB;color:#2457D6;font-size:11px;font-weight:600;line-height:18px;white-space:nowrap;flex:none}
-.wl .wl-more{position:absolute;right:6px;bottom:7px;z-index:2;display:none;width:22px;height:22px;padding:0;border:none;border-radius:8px;background:#F1F2F4;color:#5B6372;font:inherit;font-size:15px;line-height:22px;cursor:pointer}
+.wl .wl-more{position:absolute;right:6px;bottom:7px;z-index:2;display:block;width:22px;height:22px;padding:0;border:none;border-radius:8px;background:#F1F2F4;color:#5B6372;font:inherit;font-size:15px;line-height:22px;cursor:pointer}
 #tagEdit{position:fixed;z-index:61;width:280px;padding:12px;background:#FFFFFF;border:1px solid #DDE1E7;border-radius:12px;box-shadow:0 12px 32px -8px rgba(20,23,31,.28),0 2px 8px rgba(20,23,31,.08)}
 #tagEdit h3{margin:0 0 8px;font-size:14px;font-weight:600;color:#14171F}
 #tagEdit .tag-hint{margin:0 0 8px;font-size:12px;color:#8A919E;line-height:1.4}
@@ -202,8 +202,8 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
 <div style="flex: 1 1 auto; display: flex; flex-wrap: nowrap; align-items: stretch; min-width: 0; min-height: 0; overflow: hidden">
 
 <nav aria-label="主导航" style="flex:0 0 64px;overflow:hidden;background:#F1F2F4;border-right:1px solid #E3E6EB;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0">
+<a class="nav-a" href="/market.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M5 16l4-5 4 3 6-7"></path></svg>工作台</a>
 <a class="nav-a on" href="/" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>研判</a>
-<a class="nav-a" href="/market.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M5 16l4-5 4 3 6-7"></path></svg>市场</a>
 <a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>交易</a>
 <a class="nav-a" href="/tasks.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>任务</a>
 <a class="nav-a" href="/scan.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 10h8M8 14h5"></path></svg>战绩</a>
@@ -1024,9 +1024,20 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     return '<div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:4px;margin-top:2px;border-top:1px solid #F1F2F4">' +
       list.map((q) => '<button type="button" class="sq" data-click="askSuggest" data-ask-chip data-q="' + esc(q) + '"' + whoAttr + ' title="点一下就问这个"><span style="overflow-wrap:anywhere">' + esc(q) + '</span><span aria-hidden="true">↗</span></button>').join('') + '</div>';
   };
+  // 分析师常把好几句写成一行。按句号拆成独立段落，段与段之间才有空隙。
+  // 已经换行的正文只拆「一行里有两句以上」的长行，表格、标题、列表不动。
+  const breakSentences = (text) => {
+    const src = String(text || '').replace(/\r\n?/g, '\n');
+    return src.split('\n').map((line) => {
+      const t = line.trim();
+      if (t.length < 48 || (t.match(/。/g) || []).length < 2) return line;
+      if (/^(\||#{1,6}\s|[-*+•]\s|\d+[.)、]\s|>)/.test(t)) return line;
+      return t.replace(/。(?=\S)/g, '。\n\n');
+    }).join('\n');
+  };
   const mdBox = (text, who, hideSuggest) => {
     const sp = splitSuggestions(text);
-    return '<div style="display:flex;flex-direction:column;gap:12px;min-width:0">' + mdHTML(sp.body) + (hideSuggest ? '' : suggestChips(sp.qs, who)) + '</div>';
+    return '<div style="display:flex;flex-direction:column;gap:12px;min-width:0">' + mdHTML(breakSentences(sp.body)) + (hideSuggest ? '' : suggestChips(sp.qs, who)) + '</div>';
   };
   // 流式文本的最后一对加粗可能还没写完，补上闭合再渲染，避免星号露在外面。
   const mdLive = (text, who) => {

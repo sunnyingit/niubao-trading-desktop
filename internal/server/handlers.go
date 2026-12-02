@@ -40,6 +40,9 @@ func (s *Server) Routes() *http.ServeMux {
 	mux.HandleFunc("GET /space.html", s.handleSpace)
 	mux.HandleFunc("GET /settings.html", s.handleSettings)
 	mux.HandleFunc("GET /market.html", s.handleMarket)
+	mux.HandleFunc("GET /market_new.html", func(w http.ResponseWriter, r *http.Request) {
+		serveStaticFile(w, "static/market_new.html")
+	})
 	mux.HandleFunc("GET /holdings.html", s.handleHoldings)
 	mux.HandleFunc("GET /scan.html", s.handleScan)
 	mux.HandleFunc("GET /tasks.html", s.handleTasks)
