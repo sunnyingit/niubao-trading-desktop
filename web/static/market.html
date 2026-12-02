@@ -29,6 +29,7 @@ body{margin:0;background:#F1F2F4}
 <span id="headIndexes" style="flex:none;font-size:12px;color:#5B6372;white-space:nowrap">正在取指数…</span>
 <span style="flex:1;min-width:8px"></span>
 <div class="head-pills">
+<button type="button" class="head-pill" id="tapeBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>走势</button>
 <button type="button" class="head-pill" id="guideBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>新手引导</button>
 <button type="button" class="head-pill" id="cardMgr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>卡片</button>
 </div>
@@ -90,6 +91,7 @@ window.addEventListener('message', async (e) => {
   }
   if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'wish-done', ts_code: msg.ts_code, ok: ok, error: error }, API);
 });
+document.getElementById('tapeBtn').addEventListener('click', () => tellMarket('tape'));
 document.getElementById('guideBtn').addEventListener('click', () => tellMarket('guide'));
 document.getElementById('cardMgr').addEventListener('click', () => tellMarket('cards'));
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];

@@ -2238,6 +2238,18 @@ button,input,textarea{font:inherit}
             (need ? '，ts_code=' + need : '') +
             '，回答：' + ask + singleNoSummary;
         }
+      } else if (intent && Array.isArray(intent.analysts) && intent.analysts.length === 1 && ROLE[intent.analysts[0]]) {
+        const who = intent.analysts[0];
+        const need = code || '';
+        if (freeAnalyst(who) && !need) {
+          ask = '这个问题明确由 ' + who + ' 回答。请调用 ask_analyst：analyst=' + who + '，question=' + ask + singleNoSummary;
+        } else {
+          ask = '这个问题明确由 ' + who + ' 回答。请调用 ask_analyst：analyst=' + who +
+            (need ? '，ts_code=' + need : '（若还没有代码先 search_stock，禁止沿用上一只个股）') +
+            '，question=' + ask + singleNoSummary;
+        }
+      } else if (intent) {
+        ask += '\n这个问题没有明确对应到一位分析师。请你直接回答，不要调用 ask_analyst。需要核对股票名称和代码时可以 search_stock。';
       }
 
       if (tipText) {

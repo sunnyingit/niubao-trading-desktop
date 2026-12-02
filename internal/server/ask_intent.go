@@ -163,11 +163,11 @@ func askIntentPrompt() string {
 3. 用户明确写了股票名或代码 → stock_new；stock_query 填名称或代码。
 4. sector_theme / market_screen / general：reuse_last 必须为 false；不要填 stock_query（除非用户同句点了股票）。
 5. 「推荐两只这几个板块的优质股票并对比」这类：若本句没有具名板块 → market_screen 或 general；ask 保持用户原意（推荐+对比），不要改写成「先确认板块范围」；theme 可空；note 可用「板块未点名，交主理人澄清」。
-6. analysts 仅在需要个股维度分析时给，从 market,volume_flow,sector,news,finance,fundamental 里选，最多 3 个；有大盘时 market 放第一；板块主题可建议 ["market","sector"]；「净流入/流出 Top」「资金榜」类 → ["market"]；拿不准就空数组。
+6. analysts 只有在能明确对应到一位分析师时才填那一位，否则必须是空数组。说得清的例子：大盘顺逆风、成交和宽基 → ["market"]；全市场资金榜 → ["market"]；某一只股票的资金 → ["volume_flow"]；某一只的财报 → ["finance"]；某一只的新闻 → ["news"]。主线或板块的龙头有哪些、推荐几只、这条线怎么看、要同时看好几维、拿不准该请谁：一律空数组，由主理人直接回答。不要因为「是板块」就填 sector，也不要一次填两位。
 7. note 用一句短中文，给界面提示（例如「按板块话题，不绑定上一只股票」）。不要写成长指令。
 
 最后一条回复只能是一个 JSON 对象，不要代码围栏：
-{"intent":"sector_theme","reuse_last":false,"stock_query":"","theme":"AI硬件","ask":"分析AI硬件板块的景气、资金与结构","note":"按板块话题，不绑定上一只股票","analysts":["sector","market"]}`
+{"intent":"sector_theme","reuse_last":false,"stock_query":"","theme":"AI硬件","ask":"AI硬件这条主线的龙头有哪些","note":"按板块话题，不绑定上一只股票","analysts":[]}`
 }
 
 func askIntentUserMessage(question, lastCode, lastName string) string {

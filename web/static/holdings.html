@@ -60,6 +60,10 @@ button,input,textarea{font:inherit}
 .wish-more[open] .when-open{display:inline}
 .wish-more[open] summary{margin-bottom:4px}
 .skeleton{color:#8A919E;padding:24px 0}
+.page-load{min-height:calc(100vh - 180px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#5B6372}
+.page-load b{font-size:18px;font-weight:600;color:#3A4250}
+.page-load .arc{transform-box:view-box;transform-origin:center;animation:pageSpin .8s linear infinite}
+@keyframes pageSpin{to{transform:rotate(360deg)}}
 .x{border:none;background:transparent;color:#8A919E;cursor:pointer;font-size:14px;padding:0 4px}
 .x:hover{color:#B42318}
 table.tb{width:100%;border-collapse:collapse}
@@ -109,7 +113,7 @@ table.tb td{padding:8px 4px;border-top:1px solid #F1F2F4;font-size:12px;vertical
 <div style="flex:1 1 auto;display:flex;flex-wrap:nowrap;align-items:stretch;min-width:0;min-height:0;overflow:hidden">
 <main style="flex:999 1 360px;min-width:0;display:flex;flex-direction:column;overflow:hidden;position:relative">
 <div id="scroll" style="flex:1;min-height:0;overflow-y:auto;padding:16px 28px 24px;box-sizing:border-box">
-<div id="body" style="max-width:1240px;display:flex;flex-direction:column;gap:14px"><div class="skeleton">正在取现价、AI 判断和板块…第一次会稍久，之后很快。</div></div>
+<div id="body" style="max-width:1240px;display:flex;flex-direction:column;gap:14px"><div class="page-load" role="status"><svg viewBox="0 0 48 48" width="64" height="64" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="none" stroke="#E3E6EB" stroke-width="3"/><path class="arc" d="M24 6a18 18 0 0 1 18 18" fill="none" stroke="#5B6372" stroke-width="3" stroke-linecap="round"/></svg><b>加载中</b></div></div>
 </div>
 </main>
 <aside id="aside" class="dw empty" aria-label="详情" aria-hidden="true" style="align-self:stretch;overflow-y:auto;background:#FFFFFF;border-left:1px solid #DDE1E7;box-sizing:border-box;font-size:13px"></aside>
@@ -1652,7 +1656,7 @@ function renderBody() {
   renderAside();
   if (t === 'now') $('body').innerHTML = S.summary ? renderNow() : '';
   else if (S.tabs[t]) $('body').innerHTML = t === 'buy' ? renderBuy(S.tabs[t]) : t === 'plan' ? renderPlan(S.tabs[t]) : renderReview(S.tabs[t]);
-  else $('body').innerHTML = '<div class="skeleton">正在整理…</div>';
+  else $('body').innerHTML = '<div class="page-load" role="status"><svg viewBox="0 0 48 48" width="64" height="64" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="none" stroke="#E3E6EB" stroke-width="3"/><path class="arc" d="M24 6a18 18 0 0 1 18 18" fill="none" stroke="#5B6372" stroke-width="3" stroke-linecap="round"/></svg><b>加载中</b></div>';
 }
 async function showTab(t, force) {
   if (t !== 'now' && (force || !S.tabs[t])) {
