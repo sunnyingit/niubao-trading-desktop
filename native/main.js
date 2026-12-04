@@ -1,4 +1,4 @@
-const { app, BrowserWindow, BrowserView, Menu, shell, dialog, ipcMain, nativeImage } = require('electron');
+const { app, BrowserWindow, BrowserView, Menu, shell, dialog, ipcMain, nativeImage, screen } = require('electron');
 const { spawn, execSync } = require('child_process');
 const http = require('http');
 const fs = require('fs');
@@ -745,12 +745,63 @@ function buildMenu() {
   ]));
 }
 
+function windowStatePath() {
+  return path.join(app.getPath('userData'), 'window-state.json');
+}
+
+// 第一次打开：可用屏幕（去掉菜单栏和程序坞）的 85%，居中。
+// 宽至少 1280，这样工作台去掉左侧导航后仍能两列排。高按大约 3:2，但不盖住程序坞。
+function defaultWindowBounds() {
+  const area = screen.getPrimaryDisplay().workArea;
+  const width = Math.min(area.width, Math.max(Math.min(1280, area.width), Math.round(area.width * 0.85)));
+  const height = Math.min(area.height, Math.max(Math.min(800, area.height), Math.min(Math.round(width / 1.5), Math.round(area.height * 0.85))));
+  return {
+    x: Math.round(area.x + (area.width - width) / 2),
+    y: Math.round(area.y + (area.height - height) / 2),
+    width,
+    height,
+  };
+}
+
+function savedWindowState() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(windowStatePath(), 'utf8'));
+    const bounds = { x: Number(raw.x), y: Number(raw.y), width: Number(raw.width), height: Number(raw.height) };
+    if (![bounds.width, bounds.height].every((n) => n >= 640)) return null;
+    const area = screen.getDisplayMatching(bounds).workArea;
+    const visibleW = Math.min(bounds.x + bounds.width, area.x + area.width) - Math.max(bounds.x, area.x);
+    const visibleH = Math.min(bounds.y + bounds.height, area.y + area.height) - Math.max(bounds.y, area.y);
+    if (visibleW < 240 || visibleH < 160) return null;
+    bounds.width = Math.min(bounds.width, area.width);
+    bounds.height = Math.min(bounds.height, area.height);
+    return { bounds, maximized: !!raw.maximized };
+  } catch {
+    return null;
+  }
+}
+
+let windowStateTimer = null;
+function saveWindowState() {
+  if (!win || win.isDestroyed()) return;
+  const maximized = win.isMaximized();
+  const bounds = maximized && typeof win.getNormalBounds === 'function' ? win.getNormalBounds() : win.getBounds();
+  try {
+    fs.writeFileSync(windowStatePath(), JSON.stringify({ ...bounds, maximized }));
+  } catch { /* ignore */ }
+}
+
+function scheduleSaveWindowState() {
+  clearTimeout(windowStateTimer);
+  windowStateTimer = setTimeout(saveWindowState, 400);
+}
+
 function createWindow() {
   const isMac = process.platform === 'darwin';
   applyDockIcon();
+  const saved = savedWindowState();
+  const bounds = (saved && saved.bounds) || defaultWindowBounds();
   win = new BrowserWindow({
-    width: 1400,
-    height: 940,
+    ...bounds,
     minWidth: 960,
     minHeight: 640,
     backgroundColor: '#ffffff',
@@ -770,8 +821,12 @@ function createWindow() {
     },
   });
 
-  win.once('ready-to-show', () => { if (!startHidden) win.show(); });
-  win.on('resize', () => layoutActivePage());
+  win.once('ready-to-show', () => {
+    if (saved && saved.maximized) win.maximize();
+    if (!startHidden) win.show();
+  });
+  win.on('resize', () => { layoutActivePage(); scheduleSaveWindowState(); });
+  win.on('move', () => scheduleSaveWindowState());
   // Windows/Linux: fires after resize finishes. macOS: no-op if unsupported.
   win.on('resized', () => layoutActivePage());
   ['enter-full-screen', 'leave-full-screen', 'maximize', 'unmaximize', 'restore', 'show'].forEach((ev) => {
@@ -791,6 +846,7 @@ function createWindow() {
   });
   // 托盘常驻：关窗口只是藏起来，定时任务和提醒继续跑；从托盘菜单退出才真退出
   win.on('close', (event) => {
+    saveWindowState();
     if (hostApi && hostApi.shouldHideOnClose()) {
       event.preventDefault();
       win.hide();

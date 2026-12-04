@@ -20,10 +20,9 @@ a{color:inherit}
 .wl .up{color:#B42318}
 .wl .dn{color:#1E6B44}
 .wl .sub{grid-column:1/-1;font-size:13px;color:#8A919E;padding-top:1px;padding-right:8px}
-.wl.has-tags .sub{padding-right:72px}
+.wl.has-tags .sub{padding-right:96px}
 .wl .sub.warn{color:#7A4A00}
-.wl .wl-tags{position:absolute;right:8px;bottom:7px;z-index:1;display:inline-flex;flex-wrap:nowrap;gap:3px;max-width:calc(100% - 40px);justify-content:flex-end;overflow:hidden;pointer-events:none}
-.wl:hover .wl-tags,.wl:focus-within .wl-tags{right:30px}
+.wl .wl-tags{position:absolute;right:32px;bottom:7px;z-index:1;display:inline-flex;flex-wrap:nowrap;gap:3px;max-width:calc(100% - 64px);justify-content:flex-end;overflow:hidden;pointer-events:none}
 .wl .wl-tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;background:#EEF2FB;color:#2457D6;font-size:11px;font-weight:600;line-height:18px;white-space:nowrap;flex:none}
 .wl .wl-more{position:absolute;right:6px;bottom:7px;z-index:2;display:block;width:22px;height:22px;padding:0;border:none;border-radius:8px;background:#F1F2F4;color:#5B6372;font:inherit;font-size:15px;line-height:22px;cursor:pointer}
 #tagEdit{position:fixed;z-index:61;width:280px;padding:12px;background:#FFFFFF;border:1px solid #DDE1E7;border-radius:12px;box-shadow:0 12px 32px -8px rgba(20,23,31,.28),0 2px 8px rgba(20,23,31,.08)}
@@ -3085,6 +3084,9 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
           c.job = (concl && concl.job) || c.job;
           c.liveDiag = false;
           c.restored = true; // 保留直播气泡，顶部改回结论条
+          markReanalyzed(code);
+          clearTimeout(watchTimer);
+          loadWatch();
           renderChat();
         });
       })
@@ -3269,7 +3271,8 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
       return;
     }
     startLiveDiagnosis(code);
-    renderChat();
+    markReanalyzed(code);
+    render();
   }
 
   function conclusionBarHTML(c) {
@@ -4244,12 +4247,22 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     const ms = Date.parse(String(t).replace(/-/g, '/'));
     return ms === ms ? ms : 0;
   }
+  // 重新分析过的股票排到最前。本地记下点击时间，这样结论还没写回时也不会停在原位。
+  const reanalyzedAt = (keep.get('diag.reanalyzedAt') && typeof keep.get('diag.reanalyzedAt') === 'object') ? keep.get('diag.reanalyzedAt') : {};
+  function markReanalyzed(code) {
+    if (!code) return;
+    reanalyzedAt[code] = Date.now();
+    keep.set('diag.reanalyzedAt', reanalyzedAt);
+  }
+  function freshTs(s) {
+    return Math.max(judgedTs(s), Number(reanalyzedAt[s.ts_code]) || 0);
+  }
   function orderedWatch() {
     return watchState.items.slice().sort((a, b) => {
       const ca = (a.computing || rediag[a.ts_code]) ? 1 : 0;
       const cb = (b.computing || rediag[b.ts_code]) ? 1 : 0;
       if (ca !== cb) return cb - ca;
-      const ta = judgedTs(a), tb = judgedTs(b);
+      const ta = freshTs(a), tb = freshTs(b);
       if (ta !== tb) return tb - ta;
       return String(a.name || a.ts_code || '').localeCompare(String(b.name || b.ts_code || ''), 'zh');
     });
@@ -4268,6 +4281,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
   function rediagnose(code) {
     const it = watchItem(code);
     rediag[code] = { since: Date.now(), judged: it && it.judged_at, seen: false };
+    markReanalyzed(code);
     if (state.stock === code) reanalyze(code);
     else {
       // 未打开该股时仍排队后台结论；打开时若在跑会走轮询，不抢锁直播
@@ -4508,7 +4522,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     if (!root) return;
     const list = orderedWatch();
     const key = [state.stock, watchState.status, watchState.error && watchState.error.at].concat(list.map((i) =>
-      [i.ts_code, i.name, i.price, i.change_pct, i.judged_at, (i.subtitle || {}).text, (i.subtitle || {}).tone, i.computing, (i.tags || []).join(','), rediag[i.ts_code] ? 'r' : ''].join(':'))).join('|');
+      [i.ts_code, i.name, i.price, i.change_pct, i.judged_at, (i.subtitle || {}).text, (i.subtitle || {}).tone, i.computing, (i.tags || []).join(','), rediag[i.ts_code] ? 'r' : '', reanalyzedAt[i.ts_code] || ''].join(':'))).join('|');
     if (root.dataset.key === key) return;
     root.dataset.key = key;
     if (watchState.status === 'loading') {

@@ -941,11 +941,7 @@ func softSpeakFromFacts(catalog map[string]factRow, cfg agentConfig) (analystSpe
 		}
 		parts = append(parts, label+"："+clipText(row.Text, 80))
 	}
-	dim := cfg.Name
-	if dim == "" {
-		dim = "本维"
-	}
-	text := dim + "根据已取到的数据给出结论（开场未写出规范 JSON，已按事实表收口）：" + strings.Join(parts, "；") + "。力度偏弱，仅供参考。"
+	text := "根据已取到的数据：" + strings.Join(parts, "；") + "。力度偏弱，仅供参考。"
 	text = trimSummaryRunes(text, 350)
 	return analystSpeak{
 		Stance:   "中性",
@@ -968,7 +964,7 @@ func softFactPreferIDs(agentID string) []string {
 	case "sector":
 		return []string{"sp.name", "sp.verdict", "sp.rank", "sm.verdict"}
 	case "fundamental":
-		return []string{"fd.business", "fd.valuation", "fd.quality"}
+		return []string{"fd.biz_top", "fd.main_business", "fd.metric", "fd.q_weakest", "fd.sector_stage", "fd.vs_peer"}
 	case "news":
 		return []string{"nw.summary", "nw.stance", "nw.event"}
 	default:
