@@ -132,6 +132,8 @@ function init({ app, electron, pageBase, showMainWindow, loadPage, iconPath, use
   function notify(item) {
     if (state.shown.has(item.delivery_id) || !Notification.isSupported()) return;
     state.shown.add(item.delivery_id);
+    // 托盘常驻数周别让去重集无限长
+    if (state.shown.size > 500) state.shown.delete(state.shown.values().next().value);
     const n = new Notification({
       title: item.title, body: item.body || '', silent: item.severity !== 'urgent',
       urgency: item.severity === 'urgent' ? 'critical' : 'normal',

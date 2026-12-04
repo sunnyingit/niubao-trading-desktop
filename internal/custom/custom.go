@@ -46,6 +46,7 @@ type Task struct {
 	Kind      string   `json:"kind"`
 	Scope     string   `json:"scope"` // all | hold | wish | watch | codes
 	Codes     []string `json:"codes,omitempty"`
+	Skip      []string `json:"skip,omitempty"`  // stocks left out of a hold/wish/watch/all task; new names in that group are still included
 	At        string   `json:"at"`              // 14:30; empty when the task repeats every N minutes
 	Every     int      `json:"every,omitempty"` // minutes between runs; 0 = once a day at At
 	Days      string   `json:"days"`            // trading | any: for a daily task the days it runs, for an interval the hours it runs in (trading = market sessions only)
@@ -120,6 +121,20 @@ func MinEvery(kind string) int {
 	return 30
 }
 
+func cleanCodes(in []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, c := range in {
+		c = strings.ToUpper(strings.TrimSpace(c))
+		if !codePattern.MatchString(c) || seen[c] {
+			continue
+		}
+		seen[c] = true
+		out = append(out, c)
+	}
+	return out
+}
+
 // Clean checks a task and tidies it up. It never keeps what the user cannot have meant.
 func Clean(t Task) (Task, error) {
 	t.Title = strings.TrimSpace(t.Title)
@@ -159,6 +174,7 @@ func Clean(t Task) (Task, error) {
 	switch t.Scope {
 	case "all", "hold", "wish", "watch":
 		t.Codes = nil
+		t.Skip = cleanCodes(t.Skip)
 	case "codes":
 		var codes []string
 		seen := map[string]bool{}
@@ -179,6 +195,7 @@ func Clean(t Task) (Task, error) {
 			return t, InputError("一个任务最多 50 只股票")
 		}
 		t.Codes = codes
+		t.Skip = nil
 	default:
 		return t, InputError("范围不对")
 	}

@@ -111,7 +111,7 @@ func (s *Server) registerScanRoutes(mux *http.ServeMux) {
 		})
 	}
 	get("/summary", func(r *http.Request) any { return s.scanSummary() })
-	get("/upcoming", func(r *http.Request) any { return s.scanUpcoming() })
+	get("/upcoming", func(r *http.Request) any { return s.scanUpcomingMode(r.URL.Query().Get("light") != "1") })
 	get("/panel", func(r *http.Request) any { return s.scanDayPanel() })
 	get("/today", func(r *http.Request) any {
 		q := r.URL.Query()

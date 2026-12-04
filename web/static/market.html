@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="stock-api-base" content="http://127.0.0.1:8090">
 <title>A 股市场</title>
-<link rel="stylesheet" href="/static/vendor/app.css">
+<link rel="stylesheet" href="/static/vendor/app.css?v=bull1">
 <style>
 body{margin:0;background:#F1F2F4}
 .up{color:#B42318}.dn{color:#1E6B44}
@@ -19,6 +19,7 @@ body{margin:0;background:#F1F2F4}
 .head-pill{height:28px;padding:0 12px;border:1px solid #DDE1E7;border-radius:999px;background:#fff;color:#3A4250;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .head-pill:hover{border-color:#14171F;color:#14171F}
 .head-pills{flex:none;display:flex;align-items:center;gap:8px}
+@media(prefers-reduced-motion:no-preference){body>div{animation:shellIn .18s ease-out}@keyframes shellIn{from{opacity:0}to{opacity:1}}}
 </style>
 </head>
 <body>
@@ -41,7 +42,6 @@ body{margin:0;background:#F1F2F4}
 <a class="nav-a" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>研判</a>
 <a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>交易</a>
 <a class="nav-a" href="/tasks.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>任务</a>
-<a class="nav-a" href="/scan.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 10h8M8 14h5"></path></svg>战绩</a>
 <a class="nav-a" href="/dialog.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>问问</a>
 <a class="nav-a" href="/settings.html" style="margin-top:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>设置</a>
 </nav>
@@ -71,9 +71,22 @@ async function pushBook() {
     if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'book', summary: summary, wishes: wishes }, API);
   } catch (e) {}
 }
-frame.addEventListener('load', () => setTimeout(pushBook, 200));
+let pendingOpen = new URLSearchParams(location.search).get('open');
+if (pendingOpen !== 'tape' && pendingOpen !== 'guide' && pendingOpen !== 'cards') pendingOpen = '';
+if (pendingOpen) history.replaceState(null, '', location.pathname);
+function flushOpen() {
+  if (!pendingOpen) return;
+  const act = pendingOpen;
+  pendingOpen = '';
+  tellMarket(act);
+}
+frame.addEventListener('load', () => {
+  setTimeout(pushBook, 200);
+  setTimeout(flushOpen, 400);
+});
 window.addEventListener('message', async (e) => {
   const msg = e.data;
+  if (msg && msg.type === 'cockpit-ready') { flushOpen(); return; }
   if (!msg || msg.type !== 'wish-add' || !msg.ts_code) return;
   let ok = false, error = '';
   try {
@@ -131,5 +144,6 @@ async function paintChrome() {
 }
 paintChrome();
 </script>
+<script src="/static/jot.js"></script>
 </body>
 </html>

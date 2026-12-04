@@ -53,7 +53,7 @@ func TestRegisterSessionTools(t *testing.T) {
 			ask = sch
 		}
 	}
-	for _, name := range []string{"search_stock", "ask_analyst", "compare_stocks", "list_holdings", "list_wishlist", "add_to_wishlist"} {
+	for _, name := range []string{"search_stock", "ask_analyst", "compare_stocks", "compare_stock_sides", "list_holdings", "list_wishlist", "add_to_wishlist"} {
 		if !have[name] {
 			t.Fatalf("missing tool %s", name)
 		}

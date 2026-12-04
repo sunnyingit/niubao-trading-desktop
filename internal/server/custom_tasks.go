@@ -86,14 +86,27 @@ func (s *Server) customCodes(t custom.Task) []string {
 		for _, w := range s.personal.WatchList() {
 			out = append(out, w.Code)
 		}
-		return out
-	}
-	for _, sub := range s.personal.Subjects() {
-		if t.Scope == "all" || (t.Scope == "hold" && sub.Tier == "hold") || (t.Scope == "wish" && sub.Tier == "wish") {
-			out = append(out, sub.Code)
+	} else {
+		for _, sub := range s.personal.Subjects() {
+			if t.Scope == "all" || (t.Scope == "hold" && sub.Tier == "hold") || (t.Scope == "wish" && sub.Tier == "wish") {
+				out = append(out, sub.Code)
+			}
 		}
 	}
-	return out
+	if len(t.Skip) == 0 {
+		return out
+	}
+	skip := map[string]bool{}
+	for _, code := range t.Skip {
+		skip[code] = true
+	}
+	kept := make([]string, 0, len(out))
+	for _, code := range out {
+		if !skip[code] {
+			kept = append(kept, code)
+		}
+	}
+	return kept
 }
 
 func (s *Server) customHandler(c *sched.JobCtx) (any, error) {
@@ -385,7 +398,7 @@ func (s *Server) customView(t custom.Task) map[string]any {
 	}
 	codes := s.customCodes(t)
 	v := map[string]any{
-		"id": t.ID, "title": t.Title, "kind": t.Kind, "kind_text": custom.KindText(t.Kind), "scope": t.Scope, "codes": t.Codes, "scope_text": t.ScopeText(names),
+		"id": t.ID, "title": t.Title, "kind": t.Kind, "kind_text": custom.KindText(t.Kind), "scope": t.Scope, "codes": t.Codes, "skip": t.Skip, "scope_text": t.ScopeText(names),
 		"at": t.At, "every": t.Every, "days": t.Days, "schedule_text": t.ScheduleText(), "question": t.Question, "rules": t.Rules, "match": t.Match, "rules_text": t.RulesText(),
 		"analysts": t.Analysts, "analysts_text": t.AnalystsText(), "enabled": t.Enabled, "count": len(codes),
 	}

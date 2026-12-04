@@ -93,6 +93,7 @@ type Store struct {
 	path  string
 	s     state
 	dirty bool
+	gen   int
 }
 
 func OpenStore(path string) *Store {
@@ -149,27 +150,37 @@ func (st *Store) ReclaimInterrupted(nowMs int64) int {
 	return n
 }
 
-func (st *Store) touch() { st.dirty = true }
+func (st *Store) touch() { st.dirty = true; st.gen++ }
 
-// Flush writes the state if anything changed.
+// Flush writes the state if anything changed. The snapshot is taken under the
+// lock; the disk write is not, so a page reading runs is not stuck behind an
+// 8MB file write.
 func (st *Store) Flush() {
 	st.mu.Lock()
-	defer st.mu.Unlock()
 	if !st.dirty || st.path == "" {
 		st.dirty = false
+		st.mu.Unlock()
 		return
 	}
 	raw, err := json.Marshal(st.s)
+	path := st.path
+	gen := st.gen
+	st.mu.Unlock()
 	if err != nil {
 		return
 	}
-	if err := os.MkdirAll(filepath.Dir(st.path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return
 	}
-	tmp := st.path + ".tmp"
-	if os.WriteFile(tmp, raw, 0o644) == nil && os.Rename(tmp, st.path) == nil {
+	tmp := path + ".tmp"
+	if os.WriteFile(tmp, raw, 0o644) != nil || os.Rename(tmp, path) != nil {
+		return
+	}
+	st.mu.Lock()
+	if st.gen == gen {
 		st.dirty = false
 	}
+	st.mu.Unlock()
 }
 
 func (st *Store) nextID(prefix string) string {

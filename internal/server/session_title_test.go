@@ -79,14 +79,14 @@ func TestSessionTitleEmptySession(t *testing.T) {
 	}
 }
 
-func TestSessionTitleKeepsScheduledAskPrefix(t *testing.T) {
+func TestSessionTitleLeadsScheduledAskWithStock(t *testing.T) {
 	s := session.New("s1", session.Header{})
 	s.Append("user/message", session.Message{
-		Role: session.RoleUser,
+		Role:    session.RoleUser,
 		Content: []session.ContentBlock{{Kind: session.BlockText, Text: scheduledAskTitlePrefix + "午前看一眼 · 招商银行\n\n今天有没有新公告？"}},
 	}, session.WithSurfaceOp(session.AppendOp()))
 	got := sessionTitle(s)
-	want := scheduledAskTitlePrefix + "午前看一眼 · 招商银行"
+	want := "招商银行 · 午前看一眼"
 	if got != want {
 		t.Fatalf("title = %q, want %q", got, want)
 	}
@@ -130,7 +130,7 @@ func TestSessionTitleFallsBackToUploadedFilename(t *testing.T) {
 func TestSessionTitleStripsAskAnalystWrap(t *testing.T) {
 	s := session.New("s1", session.Header{})
 	s.Append("user/message", session.Message{
-		Role: session.RoleUser,
+		Role:    session.RoleUser,
 		Content: []session.ContentBlock{{Kind: session.BlockText, Text: "请调用 ask_analyst：analyst=volume_flow，ts_code=002428.SZ，question=近3日大资金是进还是出。本轮只请这一位；其正文已展示给用户，不要总结或复述，最多一句极短收束或只补「可以接着问」。"}},
 	}, session.WithSurfaceOp(session.AppendOp()))
 	got := sessionTitle(s)
@@ -145,7 +145,7 @@ func TestSessionTitleStripsAskAnalystWrap(t *testing.T) {
 func TestSessionTitleStripsPreferAskAnalystWrap(t *testing.T) {
 	s := session.New("s1", session.Header{})
 	s.Append("user/message", session.Message{
-		Role: session.RoleUser,
+		Role:    session.RoleUser,
 		Content: []session.ContentBlock{{Kind: session.BlockText, Text: "【带上：云南锗业】请优先调用 ask_analyst：analyst=news，回答：近3日有没有新公告"}},
 	}, session.WithSurfaceOp(session.AppendOp()))
 	got := sessionTitle(s)

@@ -68,6 +68,13 @@ func whenText(at, now time.Time) string {
 var tierText = map[string]string{"hold": "持仓", "wish": "想买", "other": "自选"}
 
 func (s *Server) scanUpcoming() map[string]any {
+	return s.scanUpcomingMode(true)
+}
+
+// scanUpcomingMode builds the tasks-page summary. live is false for the first
+// paint: skip per-stock conclusion files and the live quote request, which can
+// take seconds when the quote source is slow.
+func (s *Server) scanUpcomingMode(live bool) map[string]any {
 	now := s.now()
 	var scanTasks, others []map[string]any
 	var nightlyNext time.Time
@@ -123,8 +130,10 @@ func (s *Server) scanUpcoming() map[string]any {
 	var subjects []map[string]any
 	for _, sub := range s.personal.Subjects() {
 		row := map[string]any{"ts_code": sub.Code, "name": s.stockName(sub.Code), "tier": sub.Tier, "tier_text": tierText[sub.Tier]}
-		if b := s.readBundle(sub.Code); b != nil {
-			row["last_at"], row["last_verdict"], row["last_source"] = b.GeneratedAt, b.Chief["verdict"], b.Source
+		if live {
+			if b := s.readBundle(sub.Code); b != nil {
+				row["last_at"], row["last_verdict"], row["last_source"] = b.GeneratedAt, b.Chief["verdict"], b.Source
+			}
 		}
 		subjects = append(subjects, row)
 	}
@@ -132,7 +141,7 @@ func (s *Server) scanUpcoming() map[string]any {
 	if !nightlyNext.IsZero() {
 		nightly["next"] = nightlyNext.Format("2006-01-02 15:04")
 	}
-	return map[string]any{"now": now.In(sched.Zone).Format("2006-01-02 15:04"), "scan_tasks": scanTasks, "others": others, "nightly": nightly, "settle": s.settlePlan(), "watch": s.watchedPrices(now)}
+	return map[string]any{"now": now.In(sched.Zone).Format("2006-01-02 15:04"), "scan_tasks": scanTasks, "others": others, "nightly": nightly, "settle": s.settlePlan(), "watch": s.watchedPrices(now, live)}
 }
 
 // settlePlan counts the predictions that come due on each coming day.
@@ -211,11 +220,11 @@ func (s *Server) sessionNow(now time.Time) (bool, time.Time) {
 }
 
 // watchedPrices lists the price alerts that are armed, with how far each is from the last price.
-func (s *Server) watchedPrices(now time.Time) map[string]any {
+func (s *Server) watchedPrices(now time.Time, live bool) map[string]any {
 	alerts := s.personal.Alerts("")
 	rows := []map[string]any{}
 	prices := map[string]float64{}
-	if len(alerts) > 0 {
+	if live && len(alerts) > 0 {
 		seen := map[string]bool{}
 		var codes []string
 		for _, a := range alerts {

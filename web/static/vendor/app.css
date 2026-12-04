@@ -55,3 +55,30 @@ html { font-variant-numeric: tabular-nums; }
 
 /* 数字滚动刷新时不跳动（如行情页轮询重绘） */
 .mono, .num { font-family: var(--mono); }
+
+/* ---- 奔牛加载组件（全站共享）----
+   牛用动态 WebP 原地跑，狂奔感靠身后的速度线和向左滚动的地面。
+   用法：<div class="bull-run" aria-hidden="true"><span class="bl-line"></span><span class="bl-line i2"></span><span class="bl-line i3"></span><img class="bl-anim" src="/static/vendor/bull-run.webp" alt=""><img class="bl-static" src="/static/vendor/bull-run-static.png" alt=""></div>
+   小号内联变体（气泡/详情等待）加 .sm；文字点用 <span class="bl-dots"><i>·</i><i>·</i><i>·</i></span> */
+.bull-run{position:relative;display:flex;align-items:flex-end;justify-content:center}
+.bull-run img{width:100px;height:auto;display:block}
+.bull-run .bl-static{display:none}
+.bl-line{--w:38px;position:absolute;top:36%;right:58%;height:3px;border-radius:99px;background:#E04020;opacity:0;animation:blLine .55s linear infinite}
+.bl-line.i2{--w:28px;top:55%;animation-delay:.18s}
+.bl-line.i3{--w:20px;top:72%;height:2px;animation-delay:.36s}
+@keyframes blLine{0%{width:var(--w);transform:translateX(7px);opacity:0}25%{opacity:.5}75%{opacity:.25}100%{width:calc(var(--w)*.35);transform:translateX(-23px);opacity:0}}
+.bl-ground{width:132px;height:2px;border-radius:99px;margin-top:-14px;background:repeating-linear-gradient(90deg,#E04020 0 7px,transparent 7px 14px);opacity:.32;animation:blGround .38s linear infinite}
+@keyframes blGround{to{background-position-x:-14px}}
+.bl-dots i{display:inline-block;font-style:normal;animation:blDot 1.2s linear infinite}
+.bl-dots i:nth-child(2){animation-delay:.2s}
+.bl-dots i:nth-child(3){animation-delay:.4s}
+@keyframes blDot{0%,60%,100%{opacity:.2}30%{opacity:1}}
+.bull-run.sm img{width:48px}
+.bull-run.sm .bl-line{--w:20px;height:2px}
+.bull-run.sm .bl-line.i2{--w:15px}
+.bull-run.sm .bl-line.i3{--w:11px}
+@media(prefers-reduced-motion:reduce){
+  .bull-run .bl-anim{display:none}
+  .bull-run .bl-static{display:block}
+  .bl-line,.bl-ground{display:none}
+}

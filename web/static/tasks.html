@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="stock-api-base" content="http://127.0.0.1:8090">
 <title>定时任务</title>
-<link rel="stylesheet" href="/static/vendor/app.css">
+<link rel="stylesheet" href="/static/vendor/app.css?v=bull1">
 <style>
 body{margin:0;background:#F1F2F4}
 a{color:inherit}
@@ -48,14 +48,13 @@ a.row:hover,div.row:hover{background:#F7F8FA}
 <a class="nav-a" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>研判</a>
 <a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>交易</a>
 <a class="nav-a on" href="/tasks.html" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>任务</a>
-<a class="nav-a" href="/scan.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 10h8M8 14h5"></path></svg>战绩</a>
 <a class="nav-a" href="/dialog.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>问问</a>
 <a class="nav-a" href="/settings.html" style="margin-top: auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>设置</a>
 </nav>
 
 <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; overflow: hidden">
 <div style="flex: none; padding: 0 28px; background: #FFFFFF; border-bottom: 1px solid #DDE1E7"><div style="max-width: 1240px"><div id="tabs" role="tablist" aria-label="定时任务" style="display: flex; align-items: center; gap: 24px"></div></div></div>
-<div id="scroll" style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px 28px 24px; box-sizing: border-box"><div id="body" style="max-width: 1240px"><div class="skeleton">正在读取任务…</div></div></div>
+<div id="scroll" style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px 28px 24px; box-sizing: border-box"><div id="body" style="max-width: 1240px"><div role="status" style="min-height:50vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px"><div class="bull-run" aria-hidden="true"><span class="bl-line"></span><span class="bl-line i2"></span><span class="bl-line i3"></span><img class="bl-anim" src="/static/vendor/bull-run.webp" alt=""><img class="bl-static" src="/static/vendor/bull-run-static.png" alt=""></div><div class="bl-ground" aria-hidden="true"></div><b style="font-size:15px;font-weight:600;color:#3A4250">牛在狂奔加载中<span class="bl-dots"><i>·</i><i>·</i><i>·</i></span></b></div></div></div>
 </main>
 
 <aside id="detailAside" aria-label="任务详情" hidden style="flex: 0 0 420px; width: 420px; align-self: stretch; overflow-y: auto; background: #FFFFFF; border-left: 1px solid #DDE1E7; box-sizing: border-box; font-size: 13px"></aside>
@@ -470,7 +469,7 @@ function pollAfterRun() {
   let left = 24;
   const tick = async () => {
     try {
-      S.up = await api('/upcoming');
+      S.up = await api(S.upLive ? '/upcoming' : '/upcoming?light=1');
       await reloadSys(true);
       if (S.data.custom) { try { S.data.custom = await api('/custom'); S.cuCount = S.data.custom.tasks.filter((x) => x.enabled).length; } catch (e) { /* keep */ } }
       renderBody();
@@ -498,9 +497,13 @@ async function refreshAll() {
   try { S.data.custom = await api('/custom'); S.cuCount = S.data.custom.tasks.filter((x) => x.enabled).length; setStatus(true, DEMO ? '示例数据 · 不是你的任务' : '已连接 · 任务记在本机'); }
   catch (e) { setStatus(false, '后端没连上：' + e.message); $('body').innerHTML = '<div style="' + CARD + '"><b>任务接口没有响应</b><span style="font-size: 12px; color: #8A919E">' + esc(e.message) + '</span></div>'; return; }
   renderHead(); renderBody();
-  api('/upcoming').then((u) => { S.up = u; renderBody(); }).catch(() => {});
+  setTimeout(loadRest, 0);
+}
+function loadRest() {
+  api('/upcoming?light=1').then((u) => { if (!S.upLive) { S.up = u; renderBody(); } }).catch(() => {});
   reloadSys(true).then(() => renderBody()).catch(() => {});
   loadNotif();
+  loadIndexes();
 }
 async function sysCall(method, path, body) {
   const res = await fetch('/api/scan/sys' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
@@ -512,6 +515,9 @@ async function sysCall(method, path, body) {
 const ACT = {
   tab: async (el) => {
     S.tab = el.dataset.k; renderBody();
+    if (S.tab === 'watch' && !S.upLive) {
+      api('/upcoming').then((u) => { S.up = u; S.upLive = true; renderBody(); }).catch(() => {});
+    }
     if (S.tab !== 'mine') { await loadSys(S.tab); renderBody(); }
   },
   close: (el, e) => { if (el.classList.contains('modal') && e.target.closest('[data-stop]')) return; S.se = null; $('modal').innerHTML = ''; },
@@ -524,8 +530,7 @@ const ACT = {
     nItemTimer = setTimeout(() => {
       S.notif = false; renderNotif();
       if (el.dataset.page === 'tasks' && el.dataset.task) { openSysDetail(el.dataset.task); return; }
-      if (el.dataset.kind === 'settle' && !el.dataset.code) location.href = '/scan.html';
-      else if (el.dataset.code) location.href = diagnoseHref(el.dataset.code);
+      if (el.dataset.code) location.href = diagnoseHref(el.dataset.code);
     }, 280);
   },
   runnow: async (el) => {
@@ -656,9 +661,9 @@ function renderCustom() {
 }
 // 定时任务：从右边滑出来，自己的任务和系统任务都在这里，不占扫描页的位置
 // ---- 表单
-const cuDefault = () => ({ id: '', title: '', kind: 'analyze', scope: 'hold', codes: [], names: {}, at: '15:40', days: 'trading', mode: 'daily', everyNum: '30', everyUnit: 'min', analysts: [], question: '', rules: [], match: 'all', hits: null, err: '', browseSector: '', browseMode: 'quality' });
+const cuDefault = () => ({ id: '', title: '', kind: 'analyze', scope: 'hold', codes: [], skip: [], names: {}, at: '15:40', days: 'trading', mode: 'daily', everyNum: '30', everyUnit: 'min', analysts: [], question: '', rules: [], match: 'all', hits: null, err: '', browseSector: '', browseMode: 'quality' });
 function cuOpen(t) {
-  S.cf = Object.assign(cuDefault(), t ? { id: t.id || '', title: t.title, kind: t.kind, scope: t.scope, codes: (t.codes || []).slice(), at: t.at, days: t.days || 'trading', question: t.question || '', analysts: (t.analysts || []).slice(), rules: (t.rules || []).map((r) => Object.assign({}, r)), match: t.match || 'all',
+  S.cf = Object.assign(cuDefault(), t ? { id: t.id || '', title: t.title, kind: t.kind, scope: t.scope, codes: (t.codes || []).slice(), skip: (t.skip || []).slice(), at: t.at, days: t.days || 'trading', question: t.question || '', analysts: (t.analysts || []).slice(), rules: (t.rules || []).map((r) => Object.assign({}, r)), match: t.match || 'all',
     mode: t.every > 0 ? 'every' : 'daily', everyNum: String(t.every > 0 ? (t.every % 60 === 0 ? t.every / 60 : t.every) : 30), everyUnit: t.every > 0 && t.every % 60 === 0 ? 'hour' : 'min' } : {});
   if (!S.cf.at) S.cf.at = '15:40';
   if (S.cf.kind === 'scan' && !S.cf.rules.length) S.cf.rules = [cuNewRule()];
@@ -687,7 +692,8 @@ function cuSentence(f) {
   const everyMin = (Number(f.everyNum) || 0) * (f.everyUnit === 'hour' ? 60 : 1);
   const when = f.mode === 'every' ? (f.days === 'trading' ? '交易时段' : '全天') + '每隔 ' + f.everyNum + (f.everyUnit === 'hour' ? ' 小时' : ' 分钟') : (f.days === 'trading' ? '每个交易日 ' : '每天 ') + f.at;
   const names = f.codes.map((c) => f.names[c] || c);
-  const scope = f.scope === 'codes' ? (names.length ? names.slice(0, 3).join('、') + (names.length > 3 ? ' 等 ' + names.length + ' 只' : '') : '（还没选股票）') : (CU_SCOPE.find((x) => x[0] === f.scope) || ['', ''])[1];
+  let scope = f.scope === 'codes' ? (names.length ? names.slice(0, 3).join('、') + (names.length > 3 ? ' 等 ' + names.length + ' 只' : '') : '（还没选股票）') : (CU_SCOPE.find((x) => x[0] === f.scope) || ['', ''])[1];
+  if (f.kind !== 'scan' && f.scope !== 'codes' && (f.skip || []).length) scope += '（去掉 ' + f.skip.length + ' 只）';
   const who = (ids, dflt) => ids.length ? ids.map((a) => ({ volume_flow: '资金流', market: '大盘', sector: '板块', news: '新闻', finance: '财报', fundamental: '基本面', chief: '主分析师' }[a])).join('、') : dflt;
   let what;
   if (f.kind === 'analyze') what = f.analysts.length ? '让 ' + who(f.analysts) + ' 分析师各分析一次，结论放进通知（不出裁决，不记预测）' : '各出一份完整结论（五位分析师、看多看空、主分析师裁决），并记成预测去跟踪';
@@ -727,8 +733,9 @@ function cuRender() {
     '<span style="font-size: 11px; color: #8A919E; line-height: 1.5">选板块后点「优质」看同行业质地靠前的票；也可搜代码直接加。</span></div>';
   const codes = f.scope === 'codes' ? '<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #F7F8FA"><div style="display: flex; flex-wrap: wrap; gap: 6px">' + (chips || '<span style="font-size: 12px; color: #8A919E">还没选股票，下面按板块挑，或搜一搜</span>') + '</div>' + browse +
     '<input id="cfSearch" data-f="search" placeholder="输入代码、名称或拼音首字母，搜到后点一下加上" autocomplete="off" style="' + inp + '"><div id="cfHits" style="display: flex; flex-direction: column"></div></div>' : '';
-  const scopeStep = step(2, '对哪些股票', f.scope === 'codes' ? '最多 50 只' : '跟着你的持仓、想买、自选变，新加的票下次就会带上',
-    '<div style="display: flex; gap: 8px; flex-wrap: wrap">' + CU_SCOPE.map(([k, n]) => pill('cuscope', k, n, f.scope === k)).join('') + '</div>' + codes);
+  const book = (f.kind !== 'scan' && f.scope !== 'codes') ? cuPickRow(f) : '';
+  const scopeStep = step(2, '对哪些股票', f.scope === 'codes' ? '最多 50 只，自己点名' : '整组会跟着变。定时分析和定时提问可以点掉不想跑的，新加进这一组的下次仍会带上',
+    '<div style="display: flex; gap: 8px; flex-wrap: wrap">' + CU_SCOPE.map(([k, n]) => pill('cuscope', k, n, f.scope === k)).join('') + '</div>' + book + codes);
   // 3 具体怎么做
   const dimList = [['market', '大盘'], ['volume_flow', '资金流'], ['sector', '板块'], ['news', '新闻'], ['finance', '财报'], ['fundamental', '基本面']].concat(f.kind === 'ask' ? [['chief', '主分析师']] : []);
   const who = '<div style="display: flex; gap: 6px; flex-wrap: wrap">' + dimList.map(([k, n]) => pill('cuwho', k, n, f.analysts.includes(k), '; height: 28px; padding: 0 12px; font-size: 12px')).join('') + '</div>';
@@ -791,14 +798,14 @@ function cuRefreshSentence() { const el = document.querySelector('#modal b + spa
 function cuPayload() {
   const f = S.cf;
   const gap = Math.round(Number(f.everyNum) || 0) * (f.everyUnit === 'hour' ? 60 : 1);
-  return { title: f.title.trim() || cuAutoTitle(f), kind: f.kind, scope: f.scope, codes: f.scope === 'codes' ? f.codes : [], at: f.mode === 'every' ? '' : f.at, every: f.mode === 'every' ? (gap > 0 ? gap : 1) : 0, days: f.days, question: f.question, analysts: f.kind === 'scan' ? [] : f.analysts, match: f.match,
+  return { title: f.title.trim() || cuAutoTitle(f), kind: f.kind, scope: f.scope, codes: f.scope === 'codes' ? f.codes : [], skip: (f.kind === 'scan' || f.scope === 'codes') ? [] : (f.skip || []), at: f.mode === 'every' ? '' : f.at, every: f.mode === 'every' ? (gap > 0 ? gap : 1) : 0, days: f.days, question: f.question, analysts: f.kind === 'scan' ? [] : f.analysts, match: f.match,
     rules: f.kind === 'scan' ? f.rules.map((r) => r.kind === 'sector_is' ? { kind: r.kind, text: r.text || ((S.data.custom.sector_verdicts || [])[0] || '') } : { kind: r.kind, value: Number(r.value) || 0 }) : [] };
 }
 async function cuReload() {
   S.data.custom = await api('/custom');
   S.cuCount = S.data.custom.tasks.filter((x) => x.enabled).length;
   renderBody();
-  api('/upcoming').then((u) => { S.up = u; renderBody(); }).catch(() => {});
+  api('/upcoming?light=1').then((u) => { if (!S.upLive) { S.up = u; renderBody(); } }).catch(() => {});
 }
 async function cuCall(method, path, body) {
   const res = await fetch('/api/scan/custom' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
@@ -810,6 +817,37 @@ async function cuCall(method, path, body) {
 
 function cuHitBtn(code, name, sub) {
   return '<button type="button" data-act="cuaddcode" data-code="' + esc(code) + '" data-name="' + esc(name || code) + '" style="display: flex; gap: 8px; align-items: baseline; text-align: left; width: 100%; border: none; border-top: 1px solid #F7F8FA; background: #FFFFFF; padding: 7px 4px; cursor: pointer; font: inherit; font-size: 13px; box-sizing: border-box"><b style="flex:none">' + esc(name || code) + '</b><span style="' + MONO_F + '; flex:none; font-size: 11px; color: #8A919E">' + esc(code) + '</span>' + (sub ? '<span style="margin-left: auto; min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #8A919E">' + esc(sub) + '</span>' : '') + '</button>';
+}
+function cuPickRow(f) {
+  const book = S.book && S.book[f.scope];
+  if (!book) {
+    cuEnsureBook().then(() => { if (S.cf && S.cf.kind !== 'scan' && S.cf.scope === f.scope && $('cfBody')) cuRender(); });
+    return '<span style="font-size: 12px; color: #8A919E">正在列出这些股票…</span>';
+  }
+  if (!book.length) return '<span style="font-size: 12px; color: #8A919E">这一组现在没有股票。</span>';
+  const skip = f.skip || [];
+  return '<div style="display: flex; gap: 6px; flex-wrap: wrap">' + book.map((s) => {
+    const on = skip.indexOf(s.code) < 0;
+    return '<button type="button" data-act="cuskip" data-k="' + esc(s.code) + '" aria-pressed="' + on + '" style="height: 32px; padding: 0 14px; border: 1px solid ' + (on ? '#2457D6' : '#DDE1E7') + '; border-radius: 999px; background: ' + (on ? '#EAF0FD' : '#FFFFFF') + '; color: ' + (on ? '#1F3F8A' : '#3A4250') + '; font: inherit; font-size: 13px; font-weight: ' + (on ? 600 : 400) + '; cursor: pointer; white-space: nowrap">' + esc(s.name || s.code) + '</button>';
+  }).join('') + '</div>' +
+    '<span style="font-size: 12px; color: #8A919E; line-height: 1.6">亮着的才会跑。点一下就去掉，再点加回来。新加进这一组的，下次仍会带上。</span>';
+}
+function cuEnsureBook() {
+  if (S.book) return Promise.resolve(S.book);
+  if (S.bookP) return S.bookP;
+  const take = (rows) => (rows || []).map((r) => ({ code: r.ts_code, name: r.name || r.ts_code })).filter((s) => s.code);
+  S.bookP = Promise.all([
+    fetch('/api/v1/holdings/summary').then((r) => r.json()).catch(() => ({})),
+    fetch('/api/v1/holdings/tab/buy').then((r) => r.json()).catch(() => ({})),
+    fetch('/api/v1/watchlist').then((r) => r.json()).catch(() => ({})),
+  ]).then(([sum, buy, watch]) => {
+    const hold = take(sum.rows), wish = take(buy.items), wlist = take(watch.items);
+    const seen = {}, all = [];
+    hold.concat(wish, wlist).forEach((s) => { if (!seen[s.code]) { seen[s.code] = 1; all.push(s); } });
+    S.book = { hold: hold, wish: wish, watch: wlist, all: all };
+    return S.book;
+  }).catch(() => { S.book = { hold: [], wish: [], watch: [], all: [] }; return S.book; });
+  return S.bookP;
 }
 function cuEnsureSectors() {
   if (S.sectors) return Promise.resolve(S.sectors);
@@ -906,7 +944,13 @@ Object.assign(ACT, {
   cuedit: (el) => { const t = S.data.custom.tasks.find((x) => x.id === el.dataset.id); if (t) cuOpen(t); },
   cukind: (el) => { S.cf.kind = el.dataset.k; if (S.cf.kind === 'analyze') S.cf.analysts = S.cf.analysts.filter((x) => x !== 'chief'); if (S.cf.kind !== 'scan' && S.cf.mode === 'every' && (Number(S.cf.everyNum) || 0) * (S.cf.everyUnit === 'hour' ? 60 : 1) < 30) { S.cf.everyNum = '30'; S.cf.everyUnit = 'min'; } if (S.cf.kind === 'scan' && !S.cf.rules.length) S.cf.rules = [cuNewRule()]; cuRender(); },
   cudays: (el) => { S.cf.days = el.dataset.k; cuRender(); },
-  cuscope: (el) => { S.cf.scope = el.dataset.k; cuRender(); },
+  cuscope: (el) => { S.cf.scope = el.dataset.k; S.cf.skip = []; cuRender(); },
+  cuskip: (el) => {
+    const c = el.dataset.k;
+    const skip = S.cf.skip || [];
+    S.cf.skip = skip.includes(c) ? skip.filter((x) => x !== c) : skip.concat(c);
+    cuRender();
+  },
   cuwho: (el) => { const k = el.dataset.k, a = S.cf.analysts; S.cf.analysts = a.includes(k) ? a.filter((x) => x !== k) : a.concat([k]); cuRender(); },
   cumode: (el) => { S.cf.mode = el.dataset.k; cuRender(); },
   cuevery: (el) => { S.cf.everyNum = el.dataset.n; S.cf.everyUnit = el.dataset.u; cuRender(); },
@@ -1034,7 +1078,8 @@ function demoData() {
     ] };
   return _demo;
 }
-refreshAll().then(loadIndexes);
+refreshAll();
 </script>
+<script src="/static/jot.js"></script>
 </body>
 </html>

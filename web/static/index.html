@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="stock-api-base" content="http://127.0.0.1:8090">
 <title>AI 研判</title>
-<link rel="stylesheet" href="/static/vendor/app.css">
+<link rel="stylesheet" href="/static/vendor/app.css?v=bull1">
 <style>
 body{margin:0;background:#ffffff}
 a{color:inherit}
@@ -61,6 +61,10 @@ a{color:inherit}
 header .cta{height:26px;padding:0 8px;font-size:11px}
 .cta:hover{background:#2457D6;border-color:#2457D6;color:#FFFFFF}
 .cta:disabled{opacity:.55;cursor:default}
+.head-pill{height:28px;padding:0 12px;border:1px solid #DDE1E7;border-radius:999px;background:#fff;color:#3A4250;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;text-decoration:none;box-sizing:border-box}
+.head-pill:hover{border-color:#14171F;color:#14171F}
+.head-pill:disabled{opacity:.55;cursor:default}
+a.head-pill{color:#3A4250}
 
 .pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:#F1F2F4;color:#3A4250;font-size:14px;white-space:nowrap}
 .opt{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid #DDE1E7;border-radius:999px;background:#FFFFFF;cursor:pointer;font-size:15px}
@@ -205,7 +209,6 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
 <a class="nav-a on" href="/" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>研判</a>
 <a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>交易</a>
 <a class="nav-a" href="/tasks.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>任务</a>
-<a class="nav-a" href="/scan.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 10h8M8 14h5"></path></svg>战绩</a>
 <a class="nav-a" href="/dialog.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>问问</a>
 <a class="nav-a" href="/settings.html" style="margin-top:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>设置</a>
 </nav>
@@ -3710,14 +3713,20 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
   const chartCache = {}, planCache = {};
   // 加入想买：idle | loading | adding | done | held | error —— 回页后从服务端刷新，避免还能再点
   const wishCache = {};
+  const HEAD_ICO = {
+    plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>',
+    doc: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M8 13h8M8 17h5"></path></svg>',
+    refresh: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.2-5.8"></path><path d="M21 3v6h-6"></path></svg>',
+    stop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"></rect></svg>',
+  };
   function wishBtnHTML(code) {
     const plan = planCache[code] && planCache[code].plan;
     const w = wishCache[code] || {};
     const pill = (text, color) => '<span style="display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:8px;background:#F1F2F4;color:' + (color || '#5B6372') + ';font-size:13px;font-weight:600">' + text + '</span>';
     if ((plan && plan.held) || w.status === 'held') return pill('已持有');
     if ((plan && plan.wish) || w.status === 'done') return pill('已在想买', '#5B3A8C');
-    if (w.status === 'adding' || w.status === 'loading') return '<button type="button" class="mini" disabled style="height:28px;opacity:.6;cursor:default">' + (w.status === 'loading' ? '…' : '加入中…') + '</button>';
-    return '<button type="button" class="mini" data-click="addWish" title="把这只票写进交易页的想买列表" style="height:28px;color:#2457D6">＋ 加入想买</button>';
+    if (w.status === 'adding' || w.status === 'loading') return '<button type="button" class="head-pill" disabled>' + (w.status === 'loading' ? '…' : '加入中…') + '</button>';
+    return '<button type="button" class="head-pill" data-click="addWish" title="把这只票写进交易页的想买列表">' + HEAD_ICO.plus + '加入想买</button>';
   }
   function loadWishStatus(code, force) {
     if (!code) return;
@@ -4044,7 +4053,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
   function conclPanelHTML(code) {
     const c = chats[code], chief = c && c.results && c.results.chief, e = chiefDetail[code];
     const wrap = (inner) => '<div style="display:flex;flex-direction:column;gap:20px">' + inner + '</div>';
-    const wait = (text, partial) => wrap('<div style="display:flex;align-items:center;gap:8px;font-size:15px;color:#5B6372"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>' + text + '</div>' +
+    const wait = (text, partial) => wrap('<div style="display:flex;align-items:center;gap:10px;font-size:15px;color:#5B6372"><span class="bull-run sm" aria-hidden="true" style="flex:none"><span class="bl-line"></span><span class="bl-line i2"></span><span class="bl-line i3"></span><img class="bl-anim" src="/static/vendor/bull-run.webp" alt=""><img class="bl-static" src="/static/vendor/bull-run-static.png" alt=""></span>' + text + '</div>' +
       '<div style="display:flex;flex-direction:column;gap:2px">' + czTitle('各位分析师的结论') + czStanceRows(partial) + '</div>');
     if (!chief) return wait('主分析师等各位分析师发言完，再给出整体结论…', stanceFromCache(code));
     if (!e || e.status === 'loading') return wait('正在打开上次的结论详情…', stanceFromCache(code));
@@ -4570,8 +4579,8 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     if (root.dataset.key === key) return;
     root.dataset.key = key;
     const actionBtn = live
-      ? '<button type="button" class="cta" data-click="stopDiagnosis" style="flex:none;background:#5B6372">停止</button>'
-      : '<button type="button" class="cta" data-click="reanalyze" style="flex:none">' + (idle || !ch || (!card && !ch.restored) ? '开始研判' : '重新分析') + '</button>';
+      ? '<button type="button" class="head-pill" data-click="stopDiagnosis">' + HEAD_ICO.stop + '停止</button>'
+      : '<button type="button" class="head-pill" data-click="reanalyze">' + HEAD_ICO.refresh + (idle || !ch || (!card && !ch.restored) ? '开始研判' : '重新分析') + '</button>';
     root.innerHTML = '<div style="display:flex;align-items:center;gap:10px;min-height:28px;padding:0 2px;white-space:nowrap">' +
       '<h1 style="margin:0;flex:none;font-size:18px;font-weight:700">' + esc(st.name || st.code) + '</h1>' +
       (headTags.length ? '<span style="flex:none;display:inline-flex;gap:4px">' + headTags.map((t) => '<span class="wl-tag">' + esc(t) + '</span>').join('') + '</span>' : '') +
@@ -4582,12 +4591,11 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
         (verdict ? '<span style="flex:none;font-size:15px;font-weight:700;color:' + verdict.color + '">' + esc(verdict.label) + '</span>' +
           '<span title="' + esc(verdict.text) + '" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600">' + esc(verdict.text) + '</span>' +
           '<span style="flex:none;display:inline-flex;align-items:center;gap:6px">' + wishBtnHTML(st.code) +
-          '<button type="button" class="cta" data-click="toggleConcl">结论详情 →</button></span>'
+          '<button type="button" class="head-pill" data-click="toggleConcl">' + HEAD_ICO.doc + '结论详情</button></span>'
           : phase === 'failed' ? '<span style="flex:1;min-width:0;font-size:13px;color:#8A919E">主分析师这次没有给出裁决，点“重新分析”再试一次</span>'
           : '<span style="flex:1;min-width:0;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#8A919E"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>结论正在生成…</span>')
         : '<span style="flex:1"></span>') +
-      actionBtn +
-      '<a href="/scan.html" title="在战绩中心查看这只股票的全部研判" style="flex:none;display:flex;align-items:baseline;gap:6px;font-size:13px;text-decoration:none;color:#5B6372">战绩<span style="color:#2457D6">→</span></a></div>';
+      actionBtn + '</div>';
   }
 
   // ---- 问问 ----
@@ -4779,5 +4787,6 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
 })();
 
 </script>
+<script src="/static/jot.js"></script>
 </body>
 </html>

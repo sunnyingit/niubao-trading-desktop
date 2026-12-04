@@ -159,7 +159,7 @@ func TestCustomAskPutsTheAnswerInADialogSession(t *testing.T) {
 	}
 	ag, _ := s.agents.Get(ids[0])
 	title := sessionTitle(ag.Session())
-	if !strings.HasPrefix(title, scheduledAskTitlePrefix) || !strings.Contains(title, "午前看一眼") || !strings.Contains(title, "招商银行") {
+	if !strings.HasPrefix(title, "招商银行") || !strings.Contains(title, "午前看一眼") || strings.Contains(title, scheduledAskTitlePrefix) {
 		t.Fatalf("title = %q", title)
 	}
 	msgs := ag.Session().DeriveMessages()

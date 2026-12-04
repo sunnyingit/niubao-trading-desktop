@@ -154,17 +154,40 @@ func stripSkillWrap(text string) string {
 	return strings.TrimSpace(skillWrapRe.ReplaceAllString(text, ""))
 }
 
-// scheduledAskTitle keeps the fixed prefix and shortens the first line (task · stock).
+// scheduledAskTitle leads with the stock, then the question. The long
+// 「定时任务-模型提问」 prefix filled the narrow sidebar and hid both.
 func scheduledAskTitle(text string) string {
 	rest := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(text), scheduledAskTitlePrefix))
 	if i := strings.IndexByte(rest, '\n'); i >= 0 {
 		rest = strings.TrimSpace(rest[:i])
 	}
 	rest = strings.Join(strings.Fields(rest), " ")
-	if rest == "" {
-		return scheduledAskTitlePrefix
+	ask, stock := splitScheduledAsk(rest)
+	switch {
+	case stock != "" && ask != "":
+		return truncateRunes(stock+" · "+ask, sessionTitleMaxRunes)
+	case stock != "":
+		return truncateRunes(stock, sessionTitleMaxRunes)
+	case ask != "":
+		return truncateRunes(ask, sessionTitleMaxRunes)
+	default:
+		return "定时提问"
 	}
-	return scheduledAskTitlePrefix + truncateRunes(rest, sessionTitleMaxRunes)
+}
+
+func splitScheduledAsk(rest string) (ask, stock string) {
+	i := strings.LastIndex(rest, " · ")
+	if i < 0 {
+		return cleanAskTitle(rest), ""
+	}
+	return cleanAskTitle(rest[:i]), strings.TrimSpace(rest[i+len(" · "):])
+}
+
+func cleanAskTitle(s string) string {
+	s = strings.TrimSpace(s)
+	s = strings.TrimPrefix(s, "问：")
+	s = strings.TrimPrefix(s, "问:")
+	return strings.Trim(s, "：: ")
 }
 
 func truncateRunes(s string, max int) string {

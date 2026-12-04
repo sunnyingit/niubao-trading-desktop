@@ -39,6 +39,14 @@ func TestCleanRefusesWhatCannotBeMeant(t *testing.T) {
 			t.Errorf("%q: got %v", want, err)
 		}
 	}
+	kept, err := Clean(Task{Title: "只跑一部分", Kind: Analyze, Scope: "hold", At: "14:30", Skip: []string{"600036.sh", "bad", "600036.SH"}})
+	if err != nil || len(kept.Skip) != 1 || kept.Skip[0] != "600036.SH" {
+		t.Fatalf("skip = %+v %v", kept.Skip, err)
+	}
+	named, err := Clean(Task{Title: "点名", Kind: Analyze, Scope: "codes", At: "14:30", Codes: []string{"600036.SH"}, Skip: []string{"000001.SZ"}})
+	if err != nil || len(named.Skip) != 0 {
+		t.Fatalf("named skip = %+v %v", named.Skip, err)
+	}
 	// a task that repeats every few minutes needs no time of day, and the gap has limits
 	every := Task{Title: "盘中看", Kind: Scan, Scope: "all", Every: 30, Days: "trading", Rules: []Rule{{Kind: "change_up", Value: 5}}}
 	if got, err := Clean(every); err != nil || got.At != "" || got.ScheduleText() != "交易时段每 30 分钟" {
