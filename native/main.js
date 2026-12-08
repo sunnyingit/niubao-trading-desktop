@@ -667,6 +667,12 @@ function insertChromeCSS(wc) {
     body > div > header input,
     body > div > header textarea,
     body > div > header select { -webkit-app-region: no-drag; }
+    body > div > header button,
+    body > div > header button *,
+    body > div > header a.head-pill,
+    body > div > header a.head-pill * { cursor: pointer !important; }
+    body > div > header button:disabled,
+    body > div > header button:disabled * { cursor: default !important; }
   `).then(() => { if (!wc.isDestroyed()) wc._chromeCSS = true; }).catch(() => {});
 }
 
