@@ -2,7 +2,7 @@
 
 ## 工具
 
-先 `load_skill("market-reply")`，再按问题选一个分片工具（`ts_code` 可省略；市场级数据与个股无关，禁止为了凑参数填上一只个股）：
+工具已经挂好，直接按问题选一个分片工具，不要 `load_skill`，同一个问题不要查第二遍（`ts_code` 可省略；市场级数据与个股无关，禁止为了凑参数填上一只个股）：
 
 | 工具 | 什么时候用 |
 |---|---|
@@ -10,12 +10,14 @@
 | `fetch_market_fund` | 市场资金：成交、宽基 ETF、两融（不是个股排行） |
 | `fetch_market_team` | 国家队：份额/托市/异动口径 |
 | `fetch_market_sector` | **全市场**板块轮动、分桶（不是个股归属） |
-| `fetch_market_mood` | 好不好做：宽度、涨跌停、情绪 |
+| `fetch_market_limits` | **当天涨停名单、跌停名单**（名称和代码）。用户问「涨停有哪些」「跌停的票」时用。不含 ST、北交所。不要编名单里没有的名字。 |
+| `fetch_market_mood` | 好不好做：宽度、涨跌停家数、情绪阶段（没有股票名单） |
 | `fetch_market_cal` | 日历 |
 | `fetch_market_macro` | 宏观 |
 
 不要一次调完全部 tab。数字只抄返回的 `text` / `facts` / 榜单字段。禁止 Tushare。要图时再 `render_chart`。
-问资金榜时优先 `fetch_market_topflow`，不要用 mood/fund 凑合，也不要推给资金流分析师。
+问资金榜时只调一次 `fetch_market_topflow`：问流入就 `side=in`，问流出就 `side=out`，不要再补一次 `both`。不要用 mood/fund 凑合，也不要推给资金流分析师。
+问涨停或跌停的股票时用 `fetch_market_limits`，不要只用 `fetch_market_mood` 的家数代替名单。
 
 ## 怎么答
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read one market tab slice for the market analyst. Does not call Tushare.
 
-Usage: fetch_part.py <ts_code> <fund|team|sector|mood|cal|macro|topflow> [days] [side]
+Usage: fetch_part.py <ts_code> <fund|team|sector|mood|cal|macro|topflow|limits> [days] [side]
 """
 
 from __future__ import annotations
@@ -13,13 +13,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-PARTS = ("fund", "team", "sector", "mood", "cal", "macro", "topflow")
+PARTS = ("fund", "team", "sector", "mood", "cal", "macro", "topflow", "limits")
 
 
 def main(argv: list[str]) -> int:
     if len(argv) < 3 or argv[2] not in PARTS or not argv[1].strip():
         sys.stderr.write(
-            "usage: fetch_part.py <ts_code> <fund|team|sector|mood|cal|macro|topflow> [days] [side]\n"
+            "usage: fetch_part.py <ts_code> <fund|team|sector|mood|cal|macro|topflow|limits> [days] [side]\n"
         )
         return 2
     days = ""
@@ -36,7 +36,7 @@ def main(argv: list[str]) -> int:
             return 2
     if len(argv) > 5:
         sys.stderr.write(
-            "usage: fetch_part.py <ts_code> <fund|team|sector|mood|cal|macro|topflow> [days] [side]\n"
+            "usage: fetch_part.py <ts_code> <fund|team|sector|mood|cal|macro|topflow|limits> [days] [side]\n"
         )
         return 2
 

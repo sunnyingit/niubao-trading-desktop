@@ -92,6 +92,28 @@ func TestSessionTitleLeadsScheduledAskWithStock(t *testing.T) {
 	}
 }
 
+func TestSessionTitleLeadsScheduledAnalyzeWithStock(t *testing.T) {
+	s := session.New("s1", session.Header{})
+	s.Append("user/message", session.Message{
+		Role:    session.RoleUser,
+		Content: []session.ContentBlock{{Kind: session.BlockText, Text: scheduledAnalyzeTitlePrefix + "午后再分析 · 招商银行\n\n按固定流程重新分析这只股票。"}},
+	}, session.WithSurfaceOp(session.AppendOp()))
+	if got := sessionTitle(s); got != "招商银行 · 午后再分析" {
+		t.Fatalf("title = %q", got)
+	}
+}
+
+func TestSessionTitleLeadsScheduledMarketBrief(t *testing.T) {
+	s := session.New("s1", session.Header{})
+	s.Append("user/message", session.Message{
+		Role:    session.RoleUser,
+		Content: []session.ContentBlock{{Kind: session.BlockText, Text: scheduledMarketTitlePrefix + "收盘复盘 · 市场\n\n收盘后复盘当日行情。"}},
+	}, session.WithSurfaceOp(session.AppendOp()))
+	if got := sessionTitle(s); got != "市场 · 收盘复盘" {
+		t.Fatalf("title = %q", got)
+	}
+}
+
 func TestSessionTitleSkipsUploadedFileNotice(t *testing.T) {
 	s := session.New("s1", session.Header{})
 	s.Append("user/message", session.Message{

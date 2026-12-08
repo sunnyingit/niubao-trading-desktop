@@ -436,6 +436,18 @@ func (s *Server) handleStreamSession(w http.ResponseWriter, r *http.Request) {
 			if start := openStepStart(sess.Events()); start >= 0 {
 				lastSeq = start
 			}
+		} else if part, days, side, listed := matchMarketList(text); listed {
+			writeSSE(w, "status", map[string]any{"text": "正在取榜单…"})
+			flusher.Flush()
+			if answer, ready := fetchMarketList(part, days, side); ready {
+				s.recordDirectAnswer(sess, text, answer)
+				writeSSE(w, "chunk", map[string]any{"text": answer})
+				flusher.Flush()
+				writeSSE(w, "done", map[string]any{"durationMs": time.Since(connStarted).Milliseconds()})
+				flusher.Flush()
+				return
+			}
+			ag.Followup(agentloop.Message{Role: agentloop.RoleUser, Content: []agentloop.ContentBlock{{Kind: agentloop.BlockText, Text: text}}})
 		} else {
 			ag.Followup(agentloop.Message{Role: agentloop.RoleUser, Content: []agentloop.ContentBlock{{Kind: agentloop.BlockText, Text: text}}})
 		}

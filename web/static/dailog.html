@@ -175,7 +175,7 @@ button.nl:hover{text-decoration:underline}
 <div style="flex:1 1 auto;display:flex;min-width:0;min-height:0;overflow:hidden">
 <nav aria-label="主导航" style="flex:0 0 64px;overflow:hidden;background:#F1F2F4;border-right:1px solid #E3E6EB;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0">
 <a class="nav-a" href="/market.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"></path><path d="M5 16l4-5 4 3 6-7"></path></svg>工作台</a>
-<a class="nav-a" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>研判</a>
+<a class="nav-a" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>分析师</a>
 <a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>交易</a>
 <a class="nav-a" href="/tasks.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>任务</a>
 <a class="nav-a on" href="/dialog.html" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"></path></svg>问问</a>
@@ -1028,6 +1028,7 @@ button.nl:hover{text-decoration:underline}
   function prettyUserText(text) {
     let t = stripCtxPrefix(text);
     t = t.replace(/^【上下文：[^\]]*】\s*/u, '').trim();
+    t = t.replace(/^【定时任务-(?:模型(?:提问|分析)|行情)】\s*/u, '').trim();
     // 兼容「无 ts_code 时夹一句先 search_stock」的括号说明。
     const m = t.match(/^请(?:调用|优先调用)\s*ask_analyst[：:]\s*analyst=\w+[\s\S]*?(?:question\s*=|回答\s*[：:])([\s\S]+)$/i);
     if (m) t = String(m[1] || '').trim();
@@ -2103,6 +2104,13 @@ button.nl:hover{text-decoration:underline}
     };
     const bind = (source) => {
       const on = (type, fn) => source.addEventListener(type, (e) => fn(e));
+      on('status', (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          const status = card.querySelector('.status');
+          if (status && data.text) status.textContent = data.text;
+        } catch {}
+      });
       on('chunk', (e) => {
         try {
           const data = JSON.parse(e.data);
@@ -2434,12 +2442,12 @@ button.nl:hover{text-decoration:underline}
   }
   function isSystemNotif(n) {
     const t = String(n.type || n.kind || '');
-    return /^(task\.|digest\.|market\.brief)/i.test(t);
+    return /^(task\.|digest\.)/i.test(t);
   }
   function renderNotif() {
     // 与市场/持仓等同：提醒、判断、战绩（不要「全部」/「系统」）
-    const tabs = [['alert', '提醒'], ['change', '判断'], ['settle', '战绩']];
-    if (state.notifTab === 'all' || state.notifTab === 'system') state.notifTab = 'alert';
+    const tabs = [['alert', '提醒'], ['change', '判断']];
+    if (state.notifTab === 'all' || state.notifTab === 'system' || state.notifTab === 'settle') state.notifTab = 'alert';
     $('notifTabs').innerHTML = tabs.map(([k, lab]) =>
       '<button type="button" data-ntab="' + k + '" style="padding:0 10px;height:36px;border:none;background:transparent;font:inherit;font-size:13px;cursor:pointer;' +
       (state.notifTab === k ? 'color:#2457D6;font-weight:600;box-shadow:inset 0 -2px 0 #2457D6' : 'color:#5B6372') + '">' + lab + '</button>'
@@ -2448,27 +2456,26 @@ button.nl:hover{text-decoration:underline}
       if (isSystemNotif(n)) return false;
       const t = String(n.type || n.kind || '');
       if (state.notifTab === 'alert') return /alert|price|remind|calendar|upcoming|ann|move|custom\.(hit|scan_result)|quality\.redline/i.test(t);
-      if (state.notifTab === 'change') return /change|judgment|verdict/i.test(t);
-      if (state.notifTab === 'settle') return /settle|outcome|战绩/i.test(t);
+      if (state.notifTab === 'change') return /change|judgment|verdict|market\.brief|custom\.analysis/i.test(t);
       return false;
     });
     if (!items.length) {
       const empty = state.notifTab === 'alert' ? '近两周没有涉及自选的事件。'
-        : state.notifTab === 'settle' ? '还没有战绩结算。'
         : '现在没有通知。到价、AI 改判、披露和解禁这些事会出现在这里。';
       $('notifBody').innerHTML = '<div style="padding:28px 20px;color:#8A919E">' + empty + '</div>';
       return;
     }
     $('notifBody').innerHTML = items.map((n) => {
       const unread = !(n.read || n.is_read);
-      return '<div style="display:grid;grid-template-columns:6px 28px minmax(0,1fr) auto;align-items:start;gap:10px;width:100%;padding:10px 16px">' +
+      const sid = (n.payload && n.payload.session_id) || '';
+      return '<button type="button" data-nopen="1" data-session="' + esc(sid) + '" style="display:grid;grid-template-columns:6px 28px minmax(0,1fr) auto;align-items:start;gap:10px;width:100%;padding:10px 16px;border:none;background:transparent;text-align:left;font:inherit;color:#14171F;cursor:pointer">' +
         '<span style="width:6px;height:6px;border-radius:50%;background:' + (unread ? '#B42318' : 'transparent') + ';margin-top:7px"></span>' +
         '<span style="width:28px;height:28px;border-radius:8px;background:#EAF0FD;display:flex;align-items:center;justify-content:center;font-size:13px">✓</span>' +
         '<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:11px;color:#8A919E">' + esc(n.category || n.type || '通知') + '</span>' +
         '<span style="font-weight:600">' + esc(n.title || n.summary || '未命名') + '</span>' +
         '<span style="font-size:12px;color:#5B6372">' + esc(n.body || n.detail || n.message || '') + '</span></span>' +
         '<span style="display:flex;align-items:center;gap:8px"><span class="mono" style="font-size:11px;color:#8A919E">' + esc(n.time || hhmm(n.created_at || n.ts)) + '</span>' +
-        '<button type="button" data-ndel="' + esc(n.notif_id || n.id || '') + '" title="看过了，删掉这条" style="height:24px;padding:0 8px;border:1px solid #DDE1E7;border-radius:8px;background:#FFFFFF;color:#5B6372;font:inherit;font-size:12px;cursor:pointer">看过</button></span></div>';
+        '<span data-ndel="' + esc(n.notif_id || n.id || '') + '" title="看过了，删掉这条" style="height:24px;padding:0 8px;border:1px solid #DDE1E7;border-radius:8px;background:#FFFFFF;color:#5B6372;font:inherit;font-size:12px;cursor:pointer;display:inline-flex;align-items:center">看过</span></span></button>';
     }).join('');
   }
   async function loadNotif() {
@@ -2774,7 +2781,14 @@ button.nl:hover{text-decoration:underline}
     state.notifTab = b.dataset.ntab; renderNotif();
   });
   $('notifBody').addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-ndel]');
+    const del = e.target.closest('[data-ndel]');
+    const row = e.target.closest('[data-nopen]');
+    if (row && !del) {
+      const sid = row.dataset.session;
+      if (sid) { state.notif = false; updateBell(); openSession(sid); }
+      return;
+    }
+    const b = del;
     if (!b) return;
     const id = b.dataset.ndel;
     if (!id) return;
@@ -2839,7 +2853,7 @@ button.nl:hover{text-decoration:underline}
       syncPicker();
       $('pickerAv').innerHTML = avatarHTML(seedAnalyst, 18);
     } else if (seedAnalyst === 'bull' || seedAnalyst === 'bear') {
-      toast('看多/看空请到研判页使用');
+      toast('看多/看空请到分析师页使用');
     }
     // 市场「问大盘/新闻」等深链：一律新建会话并发问，不复用 URL 里残留的旧 session。
     if (deepLink) {

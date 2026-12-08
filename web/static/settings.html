@@ -68,7 +68,7 @@ button,input,select,textarea{font:inherit}
 <div style="flex:1 1 auto;display:flex;flex-wrap:nowrap;align-items:stretch;min-width:0;min-height:0;overflow:hidden">
 <nav aria-label="主导航" style="flex:0 0 64px;overflow:hidden;background:#EFEFEF;border-right:1px solid #E8E8E8;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0">
 <a class="nav-a" href="/market.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M5 16l4-5 4 3 6-7"></path></svg>工作台</a>
-<a class="nav-a" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>研判</a>
+<a class="nav-a" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>分析师</a>
 <a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>交易</a>
 <a class="nav-a" href="/tasks.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>任务</a>
 <a class="nav-a" href="/dialog.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>问问</a>
@@ -155,8 +155,19 @@ button,input,select,textarea{font:inherit}
 <div id="svcInfo" class="hint"></div>
 <div style="display:flex;gap:8px"><button type="button" class="btn" id="svcTest">测试连接</button><button type="button" class="btn pri" id="svcSave">保存地址</button></div>
 </section>
+<section class="card" id="tushareCard">
+<div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:15px">Tushare</b><span style="font-size:12px;color:#8A919E">行情、解禁、财务都从这里取</span></div>
+<div class="banner" id="tsBanner"></div>
+<div class="row"><span><span class="lbl">Token</span><div class="hint">只写在本机数据服务的 .env 里，不会上传。留空保存表示不改；点清除才会删掉。</div></span>
+<span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
+<input class="inp mono" id="ts_token" type="password" autocomplete="off" placeholder="粘贴 Tushare Token" style="width:100%;max-width:420px">
+<button type="button" class="btn" id="tsClear">清除</button>
+</span></div>
+<div id="tsInfo" class="hint"></div>
+<div style="display:flex;gap:8px"><button type="button" class="btn" id="tsTest">测试 Token</button><button type="button" class="btn pri" id="tsSave">保存 Token</button></div>
+</section>
 <section class="card" id="notifyCard">
-<div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:15px">通知</b><span style="font-size:12px;color:#8A919E">到价、判断变化、战绩结算</span></div>
+<div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:15px">通知</b><span style="font-size:12px;color:#8A919E">到价、判断变化、盘前和收盘结论</span></div>
 <div class="banner" id="notifyBanner"></div>
 <div class="grid2">
 <div class="field"><label class="hint">免打扰开始</label><input class="inp" id="nq_from" style="width:100%" placeholder="22:00"></div>
@@ -703,6 +714,39 @@ button,input,select,textarea{font:inherit}
       else svcBanner(r.base + ' 连不上：' + (r.error || '没有回应'), 'err');
     } catch (e) { svcBanner(e.message, 'err'); }
   });
+  const STOCK = ((document.querySelector('meta[name="stock-api-base"]') || {}).content || 'http://127.0.0.1:8090').replace(/\/$/, '');
+  function tsBanner(text, kind) { const b = q('tsBanner'); b.textContent = text || ''; b.className = 'banner' + (text ? ' show ' + (kind || '') : ''); }
+  async function stockCall(method, path, body) {
+    const res = await fetch(STOCK + path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || ('请求失败 ' + res.status));
+    return json;
+  }
+  function tsRender(v) {
+    q('tsInfo').textContent = v.configured ? ('已配置 ' + (v.hint || '') + '。保存在 ' + (v.path || '本机 .env') + '。') : '还没有 Token。到 tushare.pro 注册后，把 Token 粘贴到上面。';
+    q('ts_token').placeholder = v.configured ? '已配置，粘贴新 Token 才会更换' : '粘贴 Tushare Token';
+  }
+  async function tsLoad() { try { tsRender(await stockCall('GET', '/api/v1/settings/tushare')); } catch (e) { tsBanner('Tushare 配置读不出来：' + e.message, 'err'); } }
+  q('tsSave').addEventListener('click', async () => {
+    const token = q('ts_token').value.trim();
+    if (!token) { tsBanner('留空不会改已保存的 Token。要删掉请点清除。', 'err'); return; }
+    try { tsRender(await stockCall('PUT', '/api/v1/settings/tushare', { token })); q('ts_token').value = ''; tsBanner('已保存，当前数据服务马上使用这个 Token。', 'ok'); }
+    catch (e) { tsBanner(e.message, 'err'); }
+  });
+  q('tsClear').addEventListener('click', async () => {
+    if (!confirm('清除已保存的 Tushare Token？')) return;
+    try { tsRender(await stockCall('PUT', '/api/v1/settings/tushare', { token: '' })); q('ts_token').value = ''; tsBanner('已清除。', 'ok'); }
+    catch (e) { tsBanner(e.message, 'err'); }
+  });
+  q('tsTest').addEventListener('click', async () => {
+    tsBanner('正在用交易日历试一次…');
+    try {
+      const r = await stockCall('POST', '/api/v1/settings/tushare/test', { token: q('ts_token').value.trim() });
+      if (r.ok) tsBanner('Token 可用，交易日历返回了 ' + r.rows + ' 行。', 'ok');
+      else tsBanner(r.error || '试不通', 'err');
+    } catch (e) { tsBanner(e.message, 'err'); }
+  });
+  tsLoad();
   svcLoad();
   load();
 })();

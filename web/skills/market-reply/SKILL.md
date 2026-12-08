@@ -13,7 +13,8 @@ description: >-
 - 市场资金（成交/宽基/两融）：`fetch_market_fund`
 - 国家队：`fetch_market_team`
 - 全市场板块轮动：`fetch_market_sector`（不是个股归属）
-- 好不好做 / 宽度情绪：`fetch_market_mood`
+- 当天涨停股票、跌停股票名单：`fetch_market_limits`（名称和代码；不含 ST、北交所；不要编名字）
+- 好不好做 / 宽度情绪 / 涨跌停家数：`fetch_market_mood`（没有名单）
 - 日历：`fetch_market_cal`
 - 宏观：`fetch_market_macro`
 

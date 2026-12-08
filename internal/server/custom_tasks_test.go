@@ -186,13 +186,50 @@ func TestCustomAnalyzeMakesAFreshConclusionAndWritesItDown(t *testing.T) {
 		s.sch.TickSync()
 		clk.advance(10 * time.Minute)
 	}
-	if n := len(s.scan.All()); n != 2 {
+	ids := s.agents.List()
+	if len(ids) != 2 {
+		t.Fatalf("dialog sessions = %v", ids)
+	}
+	var bundles []int64
+	for _, r := range s.sch.Store.Runs("custom."+id, 5) {
+		for _, j := range s.sch.Store.Jobs(r.ID) {
+			if j.State != "succeeded" {
+				t.Fatalf("job %s state %s err %v", j.ID, j.State, j.Error)
+			}
+			m, _ := j.Output.(map[string]any)
+			switch b := m["bundle"].(type) {
+			case int64:
+				bundles = append(bundles, b)
+			case float64:
+				bundles = append(bundles, int64(b))
+			}
+		}
+	}
+	if len(bundles) != 2 || bundles[0] == bundles[1] {
+		t.Fatalf("bundles = %v, want two fresh conclusions", bundles)
+	}
+	if n := len(s.scan.All()); n != 1 { // same direction while the call is open: the second conclusion does not open another prediction
 		t.Fatalf("predictions = %d", n)
 	}
 	for _, p := range s.scan.All() {
 		if p.Source != "scan" {
 			t.Fatalf("source = %s", p.Source)
 		}
+	}
+	var sawTitle, sawBody bool
+	for _, id := range ids {
+		ag, _ := s.agents.Get(id)
+		title := sessionTitle(ag.Session())
+		if strings.HasPrefix(title, "招商银行") && strings.Contains(title, "午后再分析") && !strings.Contains(title, scheduledAnalyzeTitlePrefix) {
+			sawTitle = true
+		}
+		msgs := ag.Session().DeriveMessages()
+		if len(msgs) >= 2 && strings.Contains(msgs[0].Content[0].Text, "按固定流程重新分析") && strings.Contains(msgs[1].Content[0].Text, "主分析师") && strings.Contains(msgs[1].Content[0].Text, "偏多") {
+			sawBody = true
+		}
+	}
+	if !sawTitle || !sawBody {
+		t.Fatalf("analyze dialog missing: title %v body %v", sawTitle, sawBody)
 	}
 }
 
@@ -274,6 +311,24 @@ func TestCustomAskCanAskSeveralAnalystsAndAnalysisCanBeLimitedToSomeOfThem(t *te
 	}
 	if sp.calls["chief"] != 0 || sp.calls["news"] != 0 || len(s.scan.All()) != 0 {
 		t.Fatalf("the others spoke or a prediction was made: %v, %d", sp.calls, len(s.scan.All()))
+	}
+	var sawDim bool
+	for _, sid := range s.agents.List() {
+		ag, _ := s.agents.Get(sid)
+		msgs := ag.Session().DeriveMessages()
+		if len(msgs) < 2 {
+			continue
+		}
+		body := msgs[1].Content[0].Text
+		if strings.Contains(body, "资金流：偏多 — volume_flow 的结论") && strings.Contains(body, "板块：") && !strings.Contains(body, "新闻") {
+			title := sessionTitle(ag.Session())
+			if strings.HasPrefix(title, "招商银行") && strings.Contains(title, "只看资金和板块") {
+				sawDim = true
+			}
+		}
+	}
+	if !sawDim {
+		t.Fatalf("dimension analysis was not written into a dialog session")
 	}
 	if code, out := a.call("POST", "/api/scan/custom", `{"title":"x","kind":"analyze","scope":"hold","at":"10:00","analysts":["chief"]}`); code != 400 || !strings.Contains(out["error"].(string), "没有这位分析师") {
 		t.Fatalf("chief for analyze = %d %v", code, out)

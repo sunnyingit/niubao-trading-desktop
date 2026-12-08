@@ -154,7 +154,7 @@ func askIntentPrompt() string {
 - stock_followup：在追问本会话上一只股票（「它怎么样」「这个产业走下坡路吗」「再展开」）。需要 last_code 存在。
 - stock_new：新点名一只股票（「分析三花智控」「603986怎么看」）。
 - sector_theme：在问某个具名板块/产业/概念本身（「分析AI硬件这个板块」「半导体板块怎么样」），即使会话里刚聊过某只股票，也不要绑那只股票。
-- market_screen：全市场筛选/名单（「连涨3天以上有哪些」「涨停池」「今天净流出/净流入前10」），或「推荐几只某类票」但未落到单票。个股资金榜走 market（fetch_market_topflow），不是 volume_flow。
+- market_screen：全市场筛选/名单（「连涨3天以上有哪些」「涨停池」「跌停有哪些」「今天净流出/净流入前10」），或「推荐几只某类票」但未落到单票。个股资金榜走 market（fetch_market_topflow），涨停/跌停名单走 market（fetch_market_limits），都不是 volume_flow。
 - general：其他闲聊或无法归类、且不该绑上一只股票。
 
 规则：

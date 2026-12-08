@@ -316,6 +316,18 @@ func TestMarketBriefGoesToTheInboxOnceAndNotWhenCaughtUp(t *testing.T) {
 	if len(items) != 1 || items[0].Title != "市场 · 盘前简报" || !strings.Contains(items[0].Body, "偏强震荡") || !strings.Contains(items[0].Body, "1量能 放大") {
 		t.Fatalf("items = %+v", items)
 	}
+	ids := s.agents.List()
+	if len(ids) != 1 {
+		t.Fatalf("dialog sessions = %v", ids)
+	}
+	ag, _ := s.agents.Get(ids[0])
+	if got := sessionTitle(ag.Session()); got != "市场 · 盘前简报" {
+		t.Fatalf("title = %q", got)
+	}
+	msgs := ag.Session().DeriveMessages()
+	if len(msgs) < 2 || !strings.Contains(msgs[1].Content[0].Text, "偏强震荡") || !strings.Contains(msgs[1].Content[0].Text, "怎么做：控制仓位") {
+		t.Fatalf("dialog = %+v", msgs)
+	}
 }
 
 func TestClientRoutesServeInboxWatchlistAndConclusion(t *testing.T) {

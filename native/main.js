@@ -808,14 +808,14 @@ function loadPage(url) {
 }
 
 // 首次切到一个页面要整页加载才看得到内容；启动后闲时把最常用的
-// 研判/问问先在后台备好（错开时间，不跟启动抢资源），切过去就秒开。
+// 研判/问问/交易先在后台备好（错开时间，不跟启动抢资源），切过去就秒开。
 // 内存紧张的机器（<700MB 空闲）跳过，别为秒开把系统拖进交换。
 function prewarmPages() {
   let tight = false;
   try { tight = process.getSystemMemoryInfo().free < 700 * 1024; } catch { /* ignore */ }
   if (tight) { console.log('[prewarm] skip: memory tight'); return; }
   let delay = 6000;
-  for (const key of ['index', 'dialog']) {
+  for (const key of ['index', 'dialog', 'holdings']) {
     setTimeout(() => {
       if (win && !win.isDestroyed() && !pageViews[key]) {
         const view = makePageView(key);
@@ -1063,6 +1063,8 @@ async function ensureStockBackend() {
   stockBackend.on('error', (err) => log.write(String(err) + '\n'));
   stockBackend.on('exit', (code, signal) => {
     log.write(`[stock] exited code=${code} signal=${signal}\n`);
+    // 每次重启都会新开一个日志流，这里不 end 的话 fd 会随重启次数漏
+    try { log.end(); } catch { /* ignore */ }
     spawnedStockBackend = false;
     stockBackend = null;
     // 8090 挂了市场卡会全空；同样带次数上限地拉起来
@@ -1078,6 +1080,11 @@ async function ensureStockBackend() {
 }
 
 let stockRestarts = 0;
+// 市场壳页的 iframe 只有整页重载才会重连 8090；boot 拉起和 watchdog 拉起后都要补一次
+function reloadMarketPage() {
+  const mk = pageViews.market;
+  try { if (mk && mk.webContents && !mk.webContents.isDestroyed()) mk.webContents.reload(); } catch { /* ignore */ }
+}
 function scheduleStockRespawn() {
   if (stockRestarts >= 3) {
     console.error('[watchdog] stock backend keeps exiting; stop respawning (see stock-backend.log)');
@@ -1092,9 +1099,7 @@ function scheduleStockRespawn() {
     await ensureStockBackend();
     if (await stockApiHealthy()) {
       stockRestarts = 0;
-      // 市场壳页的 iframe 只有整页重载才会重连 8090
-      const mk = pageViews.market;
-      try { if (mk && mk.webContents && !mk.webContents.isDestroyed()) mk.webContents.reload(); } catch { /* ignore */ }
+      reloadMarketPage();
     }
   }, wait);
 }
@@ -1142,12 +1147,18 @@ async function boot() {
     return;
   }
   closeSplash();
-  await ensureStockBackend();
+  // 窗口先出来：首次安装要补 stock venv（pip 可能装好几分钟），
+  // 不能让用户对着「splash 已关、窗口又没出」的空档以为应用死了。
+  // 8090 起来后市场页 iframe 才连得上，所以起来后补一次整页刷新。
+  const stockDownAtBoot = !(await stockApiHealthy());
   createWindow();
   hostApi = host.init({
     app, electron, pageBase: BASE, showMainWindow, loadPage,
     iconPath: appIconPath(), userData: app.getPath('userData'),
   });
+  ensureStockBackend()
+    .then(async () => { if (stockDownAtBoot && (await stockApiHealthy())) reloadMarketPage(); })
+    .catch((err) => console.error('[stock] ensure failed:', err));
 }
 
 if (gotLock) app.whenReady().then(boot).catch((err) => {
@@ -1159,7 +1170,10 @@ if (gotLock) app.whenReady().then(boot).catch((err) => {
 });
 
 app.on('activate', () => {
+  // mac 关窗藏到托盘后窗口还在（hidden）：点 dock 图标要把窗口拉回来，
+  // 原来只处理了「窗口全关」的分支，托盘常驻模式下点 dock 会没反应。
   if (BrowserWindow.getAllWindows().length === 0 && app.isReady()) createWindow();
+  else showMainWindow();
 });
 
 app.on('window-all-closed', () => {

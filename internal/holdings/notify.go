@@ -15,11 +15,11 @@ var inboxKinds = map[string]string{
 	"judgment.changed": "change", "reason.status_changed": "change", "wish.condition_met": "change",
 	"announcement.published": "ann", "news.item": "ann", "calendar.upcoming": "upcoming", "outcome.settled": "settle", "scan.settled": "settle", "custom.hit": "alert", "custom.scan_result": "alert", "custom.answer": "ann", "custom.analysis": "ann", "quality.redline": "alert", "quality.picks": "ann",
 	"task.failed": "system", "task.overdue": "system", "task.completed": "system", "digest.summary": "system",
-	"market.brief": "system",
+	"market.brief": "change",
 }
 
 func isSystem(t string) bool {
-	return t == "task.failed" || t == "task.overdue" || t == "task.completed" || t == "digest.summary" || t == "market.brief"
+	return t == "task.failed" || t == "task.overdue" || t == "task.completed" || t == "digest.summary"
 }
 
 const inboxPrefix = "inbox:"
@@ -52,11 +52,11 @@ func (c *Ctx) inboxRows() []inbox.Item {
 	var out []inbox.Item
 	for _, it := range c.Inbox.List("", false, 120) {
 		kind, ok := inboxKinds[it.Type]
-		if !ok || kind == "system" {
+		if !ok || kind == "system" || kind == "settle" {
 			continue
 		}
-		// settle + custom/quality always shown; other stock events only for followed codes
-		if kind == "settle" || strings.HasPrefix(it.Type, "custom.") || strings.HasPrefix(it.Type, "quality.") || (it.Group == "stock" && names[it.SubjectID] != "") {
+		// custom/quality and market briefs always shown; other stock events only for followed codes
+		if it.Type == "market.brief" || strings.HasPrefix(it.Type, "custom.") || strings.HasPrefix(it.Type, "quality.") || (it.Group == "stock" && names[it.SubjectID] != "") {
 			out = append(out, it)
 		}
 	}
@@ -95,15 +95,17 @@ func (c *Ctx) inboxView(it inbox.Item) Map {
 		when = created.Format("15:04")
 	}
 	code := it.SubjectID
-	if isSystem(it.Type) || it.Type == "scan.settled" || it.Type == "custom.scan_result" {
-		code = "" // task id / run summary — not a stock code
+	if isSystem(it.Type) || it.Type == "scan.settled" || it.Type == "custom.scan_result" || it.Type == "market.brief" {
+		code = "" // task id / run summary / the market — not a stock code
 	}
 	tab := ""
 	if it.Link != nil {
 		tab = it.Link["tab"]
 	}
+	sessionID, _ := it.Payload["session_id"].(string)
 	return Map{"id": inboxPrefix + it.ID, "kind": inboxKinds[it.Type], "group": group, "title": it.Title, "text": lines[0], "sub": sub, "tone": it.Tone, "code": code,
-		"day": created.Format("2006-01-02"), "when": when, "time": created.Format("15:04"), "unread": it.ReadAt == 0, "link": it.Link, "tab": tab, "severity": it.Severity}
+		"day": created.Format("2006-01-02"), "when": when, "time": created.Format("15:04"), "unread": it.ReadAt == 0, "link": it.Link, "tab": tab, "severity": it.Severity,
+		"session_id": sessionID}
 }
 
 // Notifications is what the holdings drawer shows: what the page works out itself (a reached alert, a
@@ -129,15 +131,6 @@ func (c *Ctx) Notifications() Map {
 			}
 			items = append(items, Map{"id": fmt.Sprintf("change:%s:%s", code, ai.TradeDate), "kind": "change", "group": "今天", "title": "判断变化", "text": name + " · " + ai.Change,
 				"sub": ai.Headline, "code": code, "day": day, "when": when})
-		}
-		cut := c.Today.AddDate(0, 0, -9).Format("2006-01-02")
-		for _, e := range c.entries(code) {
-			o := e["outcome"].(Map)
-			if (o["state"] == "hit" || o["state"] == "miss") && e["date"].(string) >= cut {
-				d := e["date"].(string)
-				items = append(items, Map{"id": fmt.Sprintf("settle:%s:%s", code, d), "kind": "settle", "group": "昨天", "title": "战绩结算", "text": name + " · 研判到期", "sub": o["text"],
-					"code": code, "day": d, "when": dayText(d)})
-			}
 		}
 	}
 	for _, row := range c.Data.Calendar(c.Names()) {
