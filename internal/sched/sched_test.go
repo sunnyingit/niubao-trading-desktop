@@ -228,6 +228,29 @@ func TestIntervalRunsOncePerSlotOnlyInSessions(t *testing.T) {
 	}
 }
 
+func TestManualClickDoesNotAlsoRunTheOpenSlot(t *testing.T) {
+	s, f := newSched(t, at1("2026-12-08", "11:28"))
+	var calls int32
+	s.Register(&Spec{
+		ID: "c", Frequent: true, CatchupTTL: 6 * time.Hour,
+		Trigger: Trigger{Kind: "every", EveryMin: 180, Days: "any"},
+		Fanout:  func(*PlanCtx) []Unit { return []Unit{{Key: "002050.SZ"}} },
+		Handler: func(c *JobCtx) (any, error) { atomic.AddInt32(&calls, 1); return nil, nil },
+	})
+	if _, err := s.Manual("c", []UnitSpec{{Key: "002050.SZ"}}, map[string]any{"on_demand": true}); err != nil {
+		t.Fatal(err)
+	}
+	s.TickSync()
+	if calls != 1 {
+		t.Fatalf("calls = %d, want one run for the click and the open 09:00 slot together", calls)
+	}
+	f.advance(32 * time.Minute) // 12:00, the next slot
+	s.TickSync()
+	if calls != 2 {
+		t.Fatalf("next slot calls = %d", calls)
+	}
+}
+
 func TestStateSurvivesARestart(t *testing.T) {
 	path := t.TempDir() + "/sched.json"
 	f := &fake{now: at1("2026-11-05", "20:00")}

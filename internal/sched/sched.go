@@ -428,25 +428,34 @@ func maxDur(ds ...time.Duration) time.Duration {
 }
 
 func (s *Scheduler) expand(sp *Spec, run *Run, now time.Time) []Unit {
+	var raw []Unit
 	if len(run.Units) > 0 {
-		out := make([]Unit, 0, len(run.Units))
+		raw = make([]Unit, 0, len(run.Units))
 		for _, u := range run.Units {
 			p := u.Priority
 			if p == 0 {
 				p = 50
 			}
-			out = append(out, Unit{Key: u.Key, Priority: p, Input: mergeInput(run.Input, u.Input)})
+			raw = append(raw, Unit{Key: u.Key, Priority: p, Input: mergeInput(run.Input, u.Input)})
 		}
-		return out
+	} else if sp.Fanout == nil {
+		raw = []Unit{{Key: "-", Priority: 50, Input: mergeInput(sp.Trace, run.Input)}}
+	} else {
+		raw = sp.Fanout(&PlanCtx{Day: tradeDate(run, now), Now: now, Input: run.Input})
+		for i := range raw {
+			raw[i].Input = mergeInput(mergeInput(sp.Trace, run.Input), raw[i].Input)
+		}
 	}
-	if sp.Fanout == nil {
-		return []Unit{{Key: "-", Priority: 50, Input: mergeInput(sp.Trace, run.Input)}}
+	// A manual click and the still-open interval slot can become due on the same tick.
+	// One stock of one task only runs once; the other run is left with nothing to do.
+	out := make([]Unit, 0, len(raw))
+	for _, u := range raw {
+		if job, ok := s.Store.ActiveJob(sp.ID, u.Key); ok && job.RunID != run.ID {
+			continue
+		}
+		out = append(out, u)
 	}
-	units := sp.Fanout(&PlanCtx{Day: tradeDate(run, now), Now: now, Input: run.Input})
-	for i := range units {
-		units[i].Input = mergeInput(mergeInput(sp.Trace, run.Input), units[i].Input)
-	}
-	return units
+	return out
 }
 
 func mergeInput(a, b map[string]any) map[string]any {

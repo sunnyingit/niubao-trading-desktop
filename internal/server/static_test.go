@@ -115,6 +115,24 @@ func TestVendoredStaticAssets(t *testing.T) {
 		}
 	})
 
+	t.Run("jot script", func(t *testing.T) {
+		res, err := http.Get(srv.URL + "/static/jot.js")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("status = %d", res.StatusCode)
+		}
+		if ct := res.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/javascript") {
+			t.Fatalf("Content-Type = %q", ct)
+		}
+		body, _ := io.ReadAll(res.Body)
+		if !strings.Contains(string(body), "查看随心记") {
+			t.Fatal("jot.js missing view button")
+		}
+	})
+
 	t.Run("html not served via /static", func(t *testing.T) {
 		res, err := http.Get(srv.URL + "/static/index.html")
 		if err != nil {

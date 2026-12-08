@@ -398,18 +398,27 @@ func (s *Server) marketBrief(c *sched.JobCtx, session string) (any, error) {
 	if title == "" {
 		return nil, sched.Permanent("市场数据里没有结论")
 	}
+	name, note := "盘前简报", "开盘前汇总大盘与隔夜要点。"
+	if session == "close" {
+		name, note = "收盘复盘", "收盘后复盘当日行情。"
+	}
+	sid, err := s.saveScheduledAskDialog(scheduledMarketTitlePrefix+name+" · 市场\n\n"+note, text)
+	if err != nil {
+		return nil, err
+	}
 	if c.Trigger() != "catchup" { // a brief that is hours late is noise
 		day := c.TradeDate()
 		if day == "" {
 			day = sched.Day(c.Now())
 		}
-		if _, _, err := s.inbox.Publish("market.brief", "market", "market", map[string]any{"title": title, "text": text},
+		if _, _, err := s.inbox.Publish("market.brief", "market", "market", map[string]any{"title": title, "text": text, "session_id": sid},
 			"market:"+session+":"+day, inbox.Options{TradeDate: day}); err != nil {
 			return nil, err
 		}
 	}
 	return map[string]any{
 		"session": session, "summary": headline, "title": title, "detail": text, "apis": apis,
+		"session_id": sid, "link": "/dialog.html?session=" + sid,
 	}, nil
 }
 

@@ -14,6 +14,12 @@ const sessionTitleMaxRunes = 36
 // scheduledAskTitlePrefix marks dialog sessions created by a custom 「定时提问」task.
 const scheduledAskTitlePrefix = "【定时任务-模型提问】"
 
+// scheduledAnalyzeTitlePrefix marks dialog sessions created by a custom 「定时分析」task.
+const scheduledAnalyzeTitlePrefix = "【定时任务-模型分析】"
+
+// scheduledMarketTitlePrefix marks dialog sessions created by 盘前简报 / 收盘复盘.
+const scheduledMarketTitlePrefix = "【定时任务-行情】"
+
 // sessionUpdatedAt is the newest log timestamp, so the sidebar can put the
 // conversation that was just used above older ones. Creation time is the fallback.
 func sessionUpdatedAt(sess *session.Session) int64 {
@@ -76,8 +82,8 @@ func sessionTitle(sess *session.Session) string {
 			continue
 		}
 		text := humanSessionTitleText(strings.Join(parts, " "))
-		if strings.HasPrefix(strings.TrimSpace(text), scheduledAskTitlePrefix) {
-			return scheduledAskTitle(text)
+		if body, kind, ok := scheduledTaskBody(text); ok {
+			return scheduledTaskTitle(body, kind)
 		}
 		text = strings.Join(strings.Fields(text), " ")
 		if text == "" {
@@ -154,17 +160,58 @@ func stripSkillWrap(text string) string {
 	return strings.TrimSpace(skillWrapRe.ReplaceAllString(text, ""))
 }
 
-// scheduledAskTitle keeps the fixed prefix and shortens the first line (task · stock).
-func scheduledAskTitle(text string) string {
-	rest := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(text), scheduledAskTitlePrefix))
+// scheduledTaskBody recognizes a 定时提问 or 定时分析 user turn. The long
+// prefix stays on the stored message; the sidebar shows stock · task instead.
+func scheduledTaskBody(text string) (body, kind string, ok bool) {
+	t := strings.TrimSpace(text)
+	switch {
+	case strings.HasPrefix(t, scheduledAskTitlePrefix):
+		return strings.TrimSpace(strings.TrimPrefix(t, scheduledAskTitlePrefix)), "定时提问", true
+	case strings.HasPrefix(t, scheduledAnalyzeTitlePrefix):
+		return strings.TrimSpace(strings.TrimPrefix(t, scheduledAnalyzeTitlePrefix)), "定时分析", true
+	case strings.HasPrefix(t, scheduledMarketTitlePrefix):
+		return strings.TrimSpace(strings.TrimPrefix(t, scheduledMarketTitlePrefix)), "行情", true
+	default:
+		return "", "", false
+	}
+}
+
+// scheduledTaskTitle leads with the stock, then the task title.
+func scheduledTaskTitle(body, kind string) string {
+	rest := body
 	if i := strings.IndexByte(rest, '\n'); i >= 0 {
 		rest = strings.TrimSpace(rest[:i])
 	}
 	rest = strings.Join(strings.Fields(rest), " ")
-	if rest == "" {
-		return scheduledAskTitlePrefix
+	ask, stock := splitScheduledAsk(rest)
+	switch {
+	case stock != "" && ask != "":
+		return truncateRunes(stock+" · "+ask, sessionTitleMaxRunes)
+	case stock != "":
+		return truncateRunes(stock, sessionTitleMaxRunes)
+	case ask != "":
+		return truncateRunes(ask, sessionTitleMaxRunes)
+	default:
+		if kind == "" {
+			return "定时任务"
+		}
+		return kind
 	}
-	return scheduledAskTitlePrefix + truncateRunes(rest, sessionTitleMaxRunes)
+}
+
+func splitScheduledAsk(rest string) (ask, stock string) {
+	i := strings.LastIndex(rest, " · ")
+	if i < 0 {
+		return cleanAskTitle(rest), ""
+	}
+	return cleanAskTitle(rest[:i]), strings.TrimSpace(rest[i+len(" · "):])
+}
+
+func cleanAskTitle(s string) string {
+	s = strings.TrimSpace(s)
+	s = strings.TrimPrefix(s, "问：")
+	s = strings.TrimPrefix(s, "问:")
+	return strings.Trim(s, "：: ")
 }
 
 func truncateRunes(s string, max int) string {

@@ -376,10 +376,7 @@ func (s *Server) watchItem(w personal.Watch, q quotes.Quote, now time.Time) map[
 		item["direction"] = map[string]any{"lean": leanOf(verdict), "level": 0, "label": verdict}
 		stale := s.staleReason(b, now) != ""
 		item["stale"] = stale
-		switch {
-		case stale:
-			sub = map[string]any{"kind": "stale", "text": "判断已过期", "tone": "muted"}
-		case verdict != "":
+		if verdict != "" {
 			sub = map[string]any{"kind": "state", "text": verdict, "tone": "muted"}
 		}
 	}

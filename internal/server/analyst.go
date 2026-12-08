@@ -328,6 +328,10 @@ func analystToolLabel(name string) string {
 		return "读宏观"
 	case "fetch_market_topflow":
 		return "看资金榜"
+	case "fetch_market_limits":
+		return "看涨跌停"
+	case "fetch_market_hot":
+		return "看热门股"
 	default:
 		if name == "" {
 			return ""
@@ -941,11 +945,7 @@ func softSpeakFromFacts(catalog map[string]factRow, cfg agentConfig) (analystSpe
 		}
 		parts = append(parts, label+"："+clipText(row.Text, 80))
 	}
-	dim := cfg.Name
-	if dim == "" {
-		dim = "本维"
-	}
-	text := dim + "根据已取到的数据给出结论（开场未写出规范 JSON，已按事实表收口）：" + strings.Join(parts, "；") + "。力度偏弱，仅供参考。"
+	text := "根据已取到的数据：" + strings.Join(parts, "；") + "。力度偏弱，仅供参考。"
 	text = trimSummaryRunes(text, 350)
 	return analystSpeak{
 		Stance:   "中性",
@@ -968,7 +968,7 @@ func softFactPreferIDs(agentID string) []string {
 	case "sector":
 		return []string{"sp.name", "sp.verdict", "sp.rank", "sm.verdict"}
 	case "fundamental":
-		return []string{"fd.business", "fd.valuation", "fd.quality"}
+		return []string{"fd.biz_top", "fd.main_business", "fd.metric", "fd.q_weakest", "fd.sector_stage", "fd.vs_peer"}
 	case "news":
 		return []string{"nw.summary", "nw.stance", "nw.event"}
 	default:
@@ -1072,10 +1072,22 @@ func (c agentConfig) systemPrompt() string { return c.configPrompt(c.Prompt) }
 
 // replyPrompt：若有 reply.md 则只用追问配置，避免开场 JSON 示例带节奏。
 func (c agentConfig) replyPrompt() string {
-	if body := strings.TrimSpace(c.Reply); body != "" {
-		return c.configPrompt(body)
+	body := strings.TrimSpace(c.Reply)
+	if body == "" {
+		return c.configPrompt(c.Prompt)
 	}
-	return c.configPrompt(c.Prompt)
+	// 大盘追问的工具说明已经在 reply.md 里。再 load_skill 会多一轮模型，资金榜还常被连查两次。
+	if c.ID == "market" {
+		var b strings.Builder
+		b.WriteString(body)
+		if rules := strings.TrimSpace(c.Rules); rules != "" {
+			b.WriteString("\n\n")
+			b.WriteString(rules)
+		}
+		b.WriteString("\n\n分片工具已注册。直接调用一个 fetch_market_*，不要 load_skill，不要把同一个问题再查第二遍。")
+		return b.String()
+	}
+	return c.configPrompt(body)
 }
 
 func (c agentConfig) oneShotReplyPrompt() string { return c.replyPrompt() }
@@ -1360,10 +1372,12 @@ func (s *Server) registerMarketTools(toolRegistry *coretools.Registry, cfg agent
 		return errors.New("python 还没有准备好")
 	}
 	parts := []struct{ name, text string }{
-		{"fetch_market_fund", "读取市场资金：两市成交、宽基 ETF、两融。追问市场资金时用。不是个股大单。"},
-		{"fetch_market_team", "读取国家队相关：宽基份额托市/异动口径。没取到就如实说，不要编申购金额。"},
-		{"fetch_market_sector", "读取全市场板块轮动与分桶。不是这只股的板块归属。"},
-		{"fetch_market_mood", "读取好不好做：宽度、涨跌停、情绪阶段。"},
+		{"fetch_market_fund", "读取市场资金：两市成交、宽基 ETF 份额（含 1/5/20/60 日和半年变化、最近一天净申购）、两融、南向。追问市场资金时用。不是个股大单。份额变化不是申购公告金额。"},
+		{"fetch_market_team", "读取国家队：宽基份额托市/异动、当日宽基净申购和各窗口偏离。没取到就如实说，不要编申购金额。"},
+		{"fetch_market_sector", "读取全市场板块：在攻、当天爆发、在出、在跌、值得看，带资金、热度和近 2 日涨跌。不是这只股的板块归属，也没有「和我相关」（那要持仓）。"},
+		{"fetch_market_hot", "读取热门股票八个名单：在攻龙头、大单入、大单出、加速入、加速出、V型、连板入、连板出。在攻龙头跟当前在攻板块。大单不含中单，加速含中单。资金是 1/3/5 日，单位亿元。不是全市场净流入榜。"},
+		{"fetch_market_mood", "读取好不好做：宽度、涨跌停家数、情绪阶段。只有家数，没有股票名单。"},
+		{"fetch_market_limits", "读取当天涨停股票和跌停股票名单（名称、代码、连板）。用户问「今天涨停有哪些」「跌停的票」时用。不含 ST、北交所。不要编名单里没有的名字。家数和情绪阶段用 fetch_market_mood。"},
 		{"fetch_market_cal", "读取市场日历与近期事件。"},
 		{"fetch_market_macro", "读取宏观摘要。"},
 		{"fetch_market_topflow", "读取全市场东财个股净流入/净流出 Top10。可传 days（1/3/5/10/20/60）与 side（in 净流入、out 净流出、both 两边都要）。用户问「今天流出前10」「近5日净流入榜」时用。市场级，与个股无关。不要把净流入叫做主力。"},
@@ -1641,8 +1655,8 @@ func (s *Server) flowCompareTool(pythonBin, script string) coretools.ToolDefinit
 			"ts_codes": {ValueSchema: coretools.ValueSchema{Kind: coretools.KindString, Description: "逗号分隔的股票代码，如 603986.SH,300750.SZ,002050.SZ"}, Required: true},
 			"windows":  {ValueSchema: coretools.ValueSchema{Kind: coretools.KindString, Description: "逗号分隔的交易日窗口，默认 1,3,5,15；可选 1/3/5/10/15/20/60"}},
 		},
-		Output:    coretools.Output{Schema: coretools.ValueSchema{Kind: coretools.KindString}, Render: renderStringResult},
-		TimeoutMs: 150_000,
+		Output:            coretools.Output{Schema: coretools.ValueSchema{Kind: coretools.KindString}, Render: renderStringResult},
+		TimeoutMs:         150_000,
 		IsConcurrencySafe: func(map[string]any) bool { return true },
 		Execute: func(ctx context.Context, args map[string]any, _ *coretools.RunContext) (any, error) {
 			codes := splitCodes(fmt.Sprint(args["ts_codes"]))
@@ -1671,12 +1685,12 @@ func (s *Server) flowCompareTool(pythonBin, script string) coretools.ToolDefinit
 				}
 			}
 			type row struct {
-				code   string
-				name   string
-				err    error
-				byWin  map[int]float64
-				path   string
-				daily  []float64
+				code  string
+				name  string
+				err   error
+				byWin map[int]float64
+				path  string
+				daily []float64
 			}
 			rows := make([]row, len(codes))
 			var wg sync.WaitGroup

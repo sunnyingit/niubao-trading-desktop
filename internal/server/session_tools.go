@@ -160,6 +160,7 @@ func (s *Server) registerSessionTools(toolRegistry *coretools.Registry, sessionI
 		s.toolSearchStock(),
 		s.toolAskAnalyst(sessionID),
 		s.toolCompareStocks(),
+		s.toolCompareStockSides(),
 		s.toolListHoldings(),
 		s.toolListWishlist(),
 		s.toolAddWishlist(),

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="stock-api-base" content="http://127.0.0.1:8090">
-<title>AI 研判</title>
-<link rel="stylesheet" href="/static/vendor/app.css">
+<title>AI 分析师</title>
+<link rel="stylesheet" href="/static/vendor/app.css?v=bull1">
 <style>
 body{margin:0;background:#ffffff}
 a{color:inherit}
@@ -20,12 +20,11 @@ a{color:inherit}
 .wl .up{color:#B42318}
 .wl .dn{color:#1E6B44}
 .wl .sub{grid-column:1/-1;font-size:13px;color:#8A919E;padding-top:1px;padding-right:8px}
-.wl.has-tags .sub{padding-right:72px}
+.wl.has-tags .sub{padding-right:96px}
 .wl .sub.warn{color:#7A4A00}
-.wl .wl-tags{position:absolute;right:8px;bottom:7px;z-index:1;display:inline-flex;flex-wrap:nowrap;gap:3px;max-width:calc(100% - 40px);justify-content:flex-end;overflow:hidden;pointer-events:none}
-.wl:hover .wl-tags,.wl:focus-within .wl-tags{right:30px}
+.wl .wl-tags{position:absolute;right:32px;bottom:7px;z-index:1;display:inline-flex;flex-wrap:nowrap;gap:3px;max-width:calc(100% - 64px);justify-content:flex-end;overflow:hidden;pointer-events:none}
 .wl .wl-tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;background:#EEF2FB;color:#2457D6;font-size:11px;font-weight:600;line-height:18px;white-space:nowrap;flex:none}
-.wl .wl-more{position:absolute;right:6px;bottom:7px;z-index:2;display:none;width:22px;height:22px;padding:0;border:none;border-radius:8px;background:#F1F2F4;color:#5B6372;font:inherit;font-size:15px;line-height:22px;cursor:pointer}
+.wl .wl-more{position:absolute;right:6px;bottom:7px;z-index:2;display:block;width:22px;height:22px;padding:0;border:none;border-radius:8px;background:#F1F2F4;color:#5B6372;font:inherit;font-size:15px;line-height:22px;cursor:pointer}
 #tagEdit{position:fixed;z-index:61;width:280px;padding:12px;background:#FFFFFF;border:1px solid #DDE1E7;border-radius:12px;box-shadow:0 12px 32px -8px rgba(20,23,31,.28),0 2px 8px rgba(20,23,31,.08)}
 #tagEdit h3{margin:0 0 8px;font-size:14px;font-weight:600;color:#14171F}
 #tagEdit .tag-hint{margin:0 0 8px;font-size:12px;color:#8A919E;line-height:1.4}
@@ -62,6 +61,14 @@ a{color:inherit}
 header .cta{height:26px;padding:0 8px;font-size:11px}
 .cta:hover{background:#2457D6;border-color:#2457D6;color:#FFFFFF}
 .cta:disabled{opacity:.55;cursor:default}
+.head-pill{height:28px;padding:0 12px;border:1px solid #DDE1E7;border-radius:999px;background:#fff;color:#3A4250;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;text-decoration:none;box-sizing:border-box}
+.head-pill:hover{border-color:#14171F;color:#14171F}
+.head-pill:disabled{opacity:.55;cursor:default}
+a.head-pill{color:#3A4250}
+.head-pills{flex:none;display:flex;align-items:center;gap:8px}
+#tapeLayer{position:fixed;inset:0;z-index:80;background:#11182755}
+#tapeLayer[hidden]{display:none}
+#tapeFrame{display:block;width:100%;height:100%;border:0;background:transparent}
 
 .pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:#F1F2F4;color:#3A4250;font-size:14px;white-space:nowrap}
 .opt{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid #DDE1E7;border-radius:999px;background:#FFFFFF;cursor:pointer;font-size:15px}
@@ -195,6 +202,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
 <header style="flex:none;display:flex;align-items:center;height:48px;background:#FAFAFA;border-bottom:1px solid #E3E6EB;gap:10px;min-width:0;overflow:hidden">
 <div style="flex:0 0 64px;border-right:1px solid #E3E6EB;height:48px;background:#FAFAFA" aria-hidden="true"></div>
 <div id="stockHead" style="flex:1;min-width:0;padding-left:4px;overflow:hidden"></div>
+<div class="head-pills"><button type="button" class="head-pill" id="tapeBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>走势</button></div>
 <span id="session" style="flex:none;display:flex;align-items:center;gap:6px;font-size:13px;color:#5B6372;white-space:nowrap"></span>
 <button type="button" aria-label="通知" title="通知" data-click="toggleNotif" style="flex:none;position:relative;width:32px;height:32px;margin-right:12px;border:none;border-radius:8px;background:var(--notif-bg, transparent);color:#3A4250;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg><span id="bellDot" hidden style="position:absolute;top:2px;right:1px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#B42318;color:#FFFFFF;font-size:10px;font-weight:600;line-height:16px;text-align:center"></span></button>
 </header>
@@ -202,11 +210,10 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
 <div style="flex: 1 1 auto; display: flex; flex-wrap: nowrap; align-items: stretch; min-width: 0; min-height: 0; overflow: hidden">
 
 <nav aria-label="主导航" style="flex:0 0 64px;overflow:hidden;background:#F1F2F4;border-right:1px solid #E3E6EB;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0">
-<a class="nav-a on" href="/" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>研判</a>
-<a class="nav-a" href="/market.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M5 16l4-5 4 3 6-7"></path></svg>市场</a>
+<a class="nav-a" href="/market.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M5 16l4-5 4 3 6-7"></path></svg>工作台</a>
+<a class="nav-a on" href="/" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>分析师</a>
 <a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>交易</a>
 <a class="nav-a" href="/tasks.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>任务</a>
-<a class="nav-a" href="/scan.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 10h8M8 14h5"></path></svg>战绩</a>
 <a class="nav-a" href="/dialog.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>问问</a>
 <a class="nav-a" href="/settings.html" style="margin-top:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>设置</a>
 </nav>
@@ -337,7 +344,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     keep.set('diag.stock', code);
     try {
       const nm = name || (curStock().name) || '';
-      document.title = nm ? ('AI 研判 · ' + nm) : 'AI 研判';
+      document.title = nm ? ('AI 分析师 · ' + nm) : 'AI 分析师';
     } catch (e) {}
     if (!switched) return;
     state.replyTo = 'chief';
@@ -427,10 +434,11 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     renderSearch();
   }
 
-  const NOTIF_TABS = [['alert', '提醒'], ['change', '判断'], ['settle', '战绩']];
+  const NOTIF_TABS = [['alert', '提醒'], ['change', '判断']];
   const NOTIF_ALERT_KINDS = { alert: 1, upcoming: 1, move: 1, ann: 1 };
   const NOTIF_ICON = { alert: ['🔔', '#FDF0EF'], change: ['⇄', '#FFF1D6'], upcoming: ['📅', '#F1F2F4'], settle: ['★', '#EDF7F1'], ann: ['📢', '#F1F2F4'], move: ['📈', '#F1F2F4'], system: ['⚙', '#F1F2F4'] };
   function notifMatch(tab, kind) {
+    if (kind === 'settle') return false;
     if (tab === 'alert') return !!NOTIF_ALERT_KINDS[kind];
     return kind === tab;
   }
@@ -480,7 +488,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
       : groups.length
         ? groups.map(([g, list]) => '<span style="padding:10px 16px 2px 32px;font-size:13px;font-weight:600;color:#8A919E">' + g + '</span>' + list.map((i) => {
             const ic = NOTIF_ICON[i.kind] || ['•', '#F1F2F4'];
-            return '<button type="button" data-nsel="1" data-id="' + esc(i.id || '') + '" data-code="' + esc(i.code || '') + '" style="display:grid;grid-template-columns:6px 28px minmax(0,1fr) auto;align-items:start;gap:10px;width:100%;padding:10px 16px;border:none;background:transparent;text-align:left;font:inherit;color:#14171F;cursor:pointer">' +
+            return '<button type="button" data-nsel="1" data-id="' + esc(i.id || '') + '" data-code="' + esc(i.code || '') + '" data-session="' + esc(i.session_id || '') + '" style="display:grid;grid-template-columns:6px 28px minmax(0,1fr) auto;align-items:start;gap:10px;width:100%;padding:10px 16px;border:none;background:transparent;text-align:left;font:inherit;color:#14171F;cursor:pointer">' +
               (i.unread ? '<span style="width:6px;height:6px;border-radius:50%;background:#B42318;margin-top:7px"></span>' : '<span style="width:6px"></span>') +
               '<span style="width:28px;height:28px;border-radius:8px;background:' + ic[1] + ';display:flex;align-items:center;justify-content:center;font-size:15px">' + ic[0] + '</span>' +
               '<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:13px;color:#8A919E">' + esc(i.title) + '</span><span style="font-weight:600">' + esc(i.text) + '</span>' + (i.sub ? '<span style="font-size:14px;color:#5B6372;white-space:pre-line">' + esc(i.sub) + '</span>' : '') + '</span>' +
@@ -655,6 +663,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     if (ntab && state.notif) { set({ nTab: ntab.dataset.ntab }); renderNotifDrawer(); return; }
     const nsel = e.target.closest('[data-nsel]');
     if (nsel && state.notif) {
+      if (nsel.dataset.session) { location.href = '/dialog.html?session=' + encodeURIComponent(nsel.dataset.session); return; }
       if (nsel.dataset.id) markNotifRead([nsel.dataset.id]);
       clearTimeout(nItemTimer);
       nItemTimer = setTimeout(() => {
@@ -1024,9 +1033,20 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     return '<div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:4px;margin-top:2px;border-top:1px solid #F1F2F4">' +
       list.map((q) => '<button type="button" class="sq" data-click="askSuggest" data-ask-chip data-q="' + esc(q) + '"' + whoAttr + ' title="点一下就问这个"><span style="overflow-wrap:anywhere">' + esc(q) + '</span><span aria-hidden="true">↗</span></button>').join('') + '</div>';
   };
+  // 分析师常把好几句写成一行。按句号拆成独立段落，段与段之间才有空隙。
+  // 已经换行的正文只拆「一行里有两句以上」的长行，表格、标题、列表不动。
+  const breakSentences = (text) => {
+    const src = String(text || '').replace(/\r\n?/g, '\n');
+    return src.split('\n').map((line) => {
+      const t = line.trim();
+      if (t.length < 48 || (t.match(/。/g) || []).length < 2) return line;
+      if (/^(\||#{1,6}\s|[-*+•]\s|\d+[.)、]\s|>)/.test(t)) return line;
+      return t.replace(/。(?=\S)/g, '。\n\n');
+    }).join('\n');
+  };
   const mdBox = (text, who, hideSuggest) => {
     const sp = splitSuggestions(text);
-    return '<div style="display:flex;flex-direction:column;gap:12px;min-width:0">' + mdHTML(sp.body) + (hideSuggest ? '' : suggestChips(sp.qs, who)) + '</div>';
+    return '<div style="display:flex;flex-direction:column;gap:12px;min-width:0">' + mdHTML(breakSentences(sp.body)) + (hideSuggest ? '' : suggestChips(sp.qs, who)) + '</div>';
   };
   // 流式文本的最后一对加粗可能还没写完，补上闭合再渲染，避免星号露在外面。
   const mdLive = (text, who) => {
@@ -3074,6 +3094,9 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
           c.job = (concl && concl.job) || c.job;
           c.liveDiag = false;
           c.restored = true; // 保留直播气泡，顶部改回结论条
+          markReanalyzed(code);
+          clearTimeout(watchTimer);
+          loadWatch();
           renderChat();
         });
       })
@@ -3258,7 +3281,8 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
       return;
     }
     startLiveDiagnosis(code);
-    renderChat();
+    markReanalyzed(code);
+    render();
   }
 
   function conclusionBarHTML(c) {
@@ -3696,14 +3720,20 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
   const chartCache = {}, planCache = {};
   // 加入想买：idle | loading | adding | done | held | error —— 回页后从服务端刷新，避免还能再点
   const wishCache = {};
+  const HEAD_ICO = {
+    plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>',
+    doc: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M8 13h8M8 17h5"></path></svg>',
+    refresh: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.2-5.8"></path><path d="M21 3v6h-6"></path></svg>',
+    stop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"></rect></svg>',
+  };
   function wishBtnHTML(code) {
     const plan = planCache[code] && planCache[code].plan;
     const w = wishCache[code] || {};
     const pill = (text, color) => '<span style="display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:8px;background:#F1F2F4;color:' + (color || '#5B6372') + ';font-size:13px;font-weight:600">' + text + '</span>';
     if ((plan && plan.held) || w.status === 'held') return pill('已持有');
     if ((plan && plan.wish) || w.status === 'done') return pill('已在想买', '#5B3A8C');
-    if (w.status === 'adding' || w.status === 'loading') return '<button type="button" class="mini" disabled style="height:28px;opacity:.6;cursor:default">' + (w.status === 'loading' ? '…' : '加入中…') + '</button>';
-    return '<button type="button" class="mini" data-click="addWish" title="把这只票写进交易页的想买列表" style="height:28px;color:#2457D6">＋ 加入想买</button>';
+    if (w.status === 'adding' || w.status === 'loading') return '<button type="button" class="head-pill" disabled>' + (w.status === 'loading' ? '…' : '加入中…') + '</button>';
+    return '<button type="button" class="head-pill" data-click="addWish" title="把这只票写进交易页的想买列表">' + HEAD_ICO.plus + '加入想买</button>';
   }
   function loadWishStatus(code, force) {
     if (!code) return;
@@ -4030,7 +4060,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
   function conclPanelHTML(code) {
     const c = chats[code], chief = c && c.results && c.results.chief, e = chiefDetail[code];
     const wrap = (inner) => '<div style="display:flex;flex-direction:column;gap:20px">' + inner + '</div>';
-    const wait = (text, partial) => wrap('<div style="display:flex;align-items:center;gap:8px;font-size:15px;color:#5B6372"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>' + text + '</div>' +
+    const wait = (text, partial) => wrap('<div style="display:flex;align-items:center;gap:10px;font-size:15px;color:#5B6372"><span class="bull-run sm" aria-hidden="true" style="flex:none"><span class="bl-line"></span><span class="bl-line i2"></span><span class="bl-line i3"></span><img class="bl-anim" src="/static/vendor/bull-run.webp" alt=""><img class="bl-static" src="/static/vendor/bull-run-static.png" alt=""></span>' + text + '</div>' +
       '<div style="display:flex;flex-direction:column;gap:2px">' + czTitle('各位分析师的结论') + czStanceRows(partial) + '</div>');
     if (!chief) return wait('主分析师等各位分析师发言完，再给出整体结论…', stanceFromCache(code));
     if (!e || e.status === 'loading') return wait('正在打开上次的结论详情…', stanceFromCache(code));
@@ -4233,12 +4263,22 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     const ms = Date.parse(String(t).replace(/-/g, '/'));
     return ms === ms ? ms : 0;
   }
+  // 重新分析过的股票排到最前。本地记下点击时间，这样结论还没写回时也不会停在原位。
+  const reanalyzedAt = (keep.get('diag.reanalyzedAt') && typeof keep.get('diag.reanalyzedAt') === 'object') ? keep.get('diag.reanalyzedAt') : {};
+  function markReanalyzed(code) {
+    if (!code) return;
+    reanalyzedAt[code] = Date.now();
+    keep.set('diag.reanalyzedAt', reanalyzedAt);
+  }
+  function freshTs(s) {
+    return Math.max(judgedTs(s), Number(reanalyzedAt[s.ts_code]) || 0);
+  }
   function orderedWatch() {
     return watchState.items.slice().sort((a, b) => {
       const ca = (a.computing || rediag[a.ts_code]) ? 1 : 0;
       const cb = (b.computing || rediag[b.ts_code]) ? 1 : 0;
       if (ca !== cb) return cb - ca;
-      const ta = judgedTs(a), tb = judgedTs(b);
+      const ta = freshTs(a), tb = freshTs(b);
       if (ta !== tb) return tb - ta;
       return String(a.name || a.ts_code || '').localeCompare(String(b.name || b.ts_code || ''), 'zh');
     });
@@ -4257,6 +4297,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
   function rediagnose(code) {
     const it = watchItem(code);
     rediag[code] = { since: Date.now(), judged: it && it.judged_at, seen: false };
+    markReanalyzed(code);
     if (state.stock === code) reanalyze(code);
     else {
       // 未打开该股时仍排队后台结论；打开时若在跑会走轮询，不抢锁直播
@@ -4497,7 +4538,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     if (!root) return;
     const list = orderedWatch();
     const key = [state.stock, watchState.status, watchState.error && watchState.error.at].concat(list.map((i) =>
-      [i.ts_code, i.name, i.price, i.change_pct, i.judged_at, (i.subtitle || {}).text, (i.subtitle || {}).tone, i.computing, (i.tags || []).join(','), rediag[i.ts_code] ? 'r' : ''].join(':'))).join('|');
+      [i.ts_code, i.name, i.price, i.change_pct, i.judged_at, (i.subtitle || {}).text, (i.subtitle || {}).tone, i.computing, (i.tags || []).join(','), rediag[i.ts_code] ? 'r' : '', reanalyzedAt[i.ts_code] || ''].join(':'))).join('|');
     if (root.dataset.key === key) return;
     root.dataset.key = key;
     if (watchState.status === 'loading') {
@@ -4542,11 +4583,12 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     const live = !!(ch && ch.liveDiag && !ch.restored);
     const wIt = watchItem(st.code), headTags = (wIt && wIt.tags) || [];
     const key = [st.code, st.name, q && q.price, q && q.pct, phase, verdict && verdict.label, verdict && verdict.text, state.concl, we && we.status, pe && pe.wish, pe && pe.held, live, idle, headTags.join(',')].join('|');
+    root.dataset.code = st.code || '';
     if (root.dataset.key === key) return;
     root.dataset.key = key;
     const actionBtn = live
-      ? '<button type="button" class="cta" data-click="stopDiagnosis" style="flex:none;background:#5B6372">停止</button>'
-      : '<button type="button" class="cta" data-click="reanalyze" style="flex:none">' + (idle || !ch || (!card && !ch.restored) ? '开始研判' : '重新分析') + '</button>';
+      ? '<button type="button" class="head-pill" data-click="stopDiagnosis">' + HEAD_ICO.stop + '停止</button>'
+      : '<button type="button" class="head-pill" data-click="reanalyze">' + HEAD_ICO.refresh + (idle || !ch || (!card && !ch.restored) ? '开始研判' : '重新分析') + '</button>';
     root.innerHTML = '<div style="display:flex;align-items:center;gap:10px;min-height:28px;padding:0 2px;white-space:nowrap">' +
       '<h1 style="margin:0;flex:none;font-size:18px;font-weight:700">' + esc(st.name || st.code) + '</h1>' +
       (headTags.length ? '<span style="flex:none;display:inline-flex;gap:4px">' + headTags.map((t) => '<span class="wl-tag">' + esc(t) + '</span>').join('') + '</span>' : '') +
@@ -4557,12 +4599,11 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
         (verdict ? '<span style="flex:none;font-size:15px;font-weight:700;color:' + verdict.color + '">' + esc(verdict.label) + '</span>' +
           '<span title="' + esc(verdict.text) + '" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600">' + esc(verdict.text) + '</span>' +
           '<span style="flex:none;display:inline-flex;align-items:center;gap:6px">' + wishBtnHTML(st.code) +
-          '<button type="button" class="cta" data-click="toggleConcl">结论详情 →</button></span>'
+          '<button type="button" class="head-pill" data-click="toggleConcl">' + HEAD_ICO.doc + '结论详情</button></span>'
           : phase === 'failed' ? '<span style="flex:1;min-width:0;font-size:13px;color:#8A919E">主分析师这次没有给出裁决，点“重新分析”再试一次</span>'
           : '<span style="flex:1;min-width:0;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#8A919E"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>结论正在生成…</span>')
         : '<span style="flex:1"></span>') +
-      actionBtn +
-      '<a href="/scan.html" title="在战绩中心查看这只股票的全部研判" style="flex:none;display:flex;align-items:baseline;gap:6px;font-size:13px;text-decoration:none;color:#5B6372">战绩<span style="color:#2457D6">→</span></a></div>';
+      actionBtn + '</div>';
   }
 
   // ---- 问问 ----
@@ -4753,6 +4794,51 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
   render();
 })();
 
+</script>
+<script src="/static/jot.js"></script>
+<div id="tapeLayer" hidden><iframe id="tapeFrame" title="走势"></iframe></div>
+<script>
+(function () {
+  const API = ((document.querySelector('meta[name="stock-api-base"]') || {}).content || 'http://127.0.0.1:8090').replace(/\/$/, '');
+  const layer = document.getElementById('tapeLayer');
+  const frame = document.getElementById('tapeFrame');
+  const btn = document.getElementById('tapeBtn');
+  if (!layer || !frame || !btn) return;
+  function pick() {
+    const root = document.getElementById('stockHead');
+    const code = root && root.dataset.code;
+    if (!code) return null;
+    const h = root.querySelector('h1');
+    return { code: code, name: h ? h.textContent.trim() : code };
+  }
+  function tell() {
+    const cur = pick();
+    const msg = { type: 'cockpit', action: 'tape' };
+    if (cur) { msg.code = cur.code; msg.name = cur.name; }
+    if (frame.contentWindow) frame.contentWindow.postMessage(msg, API);
+  }
+  async function pushBook() {
+    try {
+      const [summary, wishes] = await Promise.all([
+        fetch('/api/v1/holdings/summary').then((r) => r.json()),
+        fetch('/api/v1/holdings/tab/buy').then((r) => r.json()),
+      ]);
+      if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'book', summary: summary, wishes: wishes }, API);
+    } catch (e) {}
+  }
+  function openTape() {
+    layer.hidden = false;
+    if (frame.dataset.ready === '1') { pushBook().then(tell); return; }
+    if (!frame.getAttribute('src')) frame.src = API + '/market?embed=tape';
+  }
+  window.addEventListener('message', (e) => {
+    const msg = e.data;
+    if (!msg || e.origin !== API) return;
+    if (msg.type === 'cockpit-ready') { frame.dataset.ready = '1'; if (!layer.hidden) pushBook().then(tell); }
+    if (msg.type === 'tape-close') layer.hidden = true;
+  });
+  btn.addEventListener('click', openTape);
+})();
 </script>
 </body>
 </html>

@@ -59,6 +59,17 @@ func (s *Server) handleTasks(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleStaticAsset(w http.ResponseWriter, r *http.Request) {
 	rel := path.Clean("/" + r.PathValue("path"))
 	rel = strings.TrimPrefix(rel, "/")
+	if rel == "jot.js" {
+		data, err := staticFS.ReadFile("static/jot.js")
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(data)
+		return
+	}
 	if rel == "" || rel == "." || !strings.HasPrefix(rel, "vendor/") {
 		http.NotFound(w, r)
 		return

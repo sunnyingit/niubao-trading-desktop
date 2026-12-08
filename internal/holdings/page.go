@@ -958,11 +958,17 @@ func (c *Ctx) wishCard(w personal.Wish) Map {
 		impact = c.impactView(w.Code, w.PlanPct)
 	}
 	var price any
-	if f.Price > 0 {
+	var pct any
+	var chg any
+	if q, ok := c.Quotes()[w.Code]; ok && q.Price > 0 {
+		price = q.Price
+		pct = q.ChangePct
+		chg = q.Change
+	} else if f.Price > 0 {
 		price = f.Price
 	}
 	return Map{
-		"id": w.ID, "ts_code": w.Code, "name": w.Name, "price": price, "sector": sectorBlock(c.Sector(w.Code)),
+		"id": w.ID, "ts_code": w.Code, "name": w.Name, "price": price, "change": chg, "change_pct": pct, "sector": sectorBlock(c.Sector(w.Code)),
 		"source": fmt.Sprintf("%s · %s 加入", orDefault(sourceWord[w.Source], "自己加的"), created), "status": Map{"text": state["status"], "tone": state["tone"]},
 		"reason": w.Reason, "match": w.Match, "conditions": state["conditions"], "met": state["met"], "auto": state["auto"],
 		"ai": aiBlock(c.AI(w.Code)), "plan_pct": w.PlanPct, "impact": impact, "invalid": w.Invalid,
@@ -1257,7 +1263,7 @@ func hotView(groups []HotGroup) []Map {
 func (c *Ctx) TabCheck(save bool) Map {
 	now := c.Today
 	if len(c.Rows()) == 0 {
-		return Map{"empty": true, "text": "还没有持仓，体检没有可看的。先「记一笔」，或导入券商持仓。"}
+		return Map{"empty": true, "text": "还没有持仓，体检没有可看的。先「记一笔」。"}
 	}
 	conc, sectorOf := c.structure(true)
 	reasons, order := c.reasons()

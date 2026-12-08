@@ -75,15 +75,19 @@ func (s *Server) buildSystemPrompt(cwd string) (string, error) {
 				"   禁止把会话里上一只个股代码默认带给任何分析师；只有用户本句明确点了标的才传 ts_code。\n" +
 				"   新闻（news）与大盘（market）可以不带 ts_code：主题新闻、财经热点、纯大盘问题直接用 question。点名创业板指等指数时再 search_stock 传入。\n" +
 				"2. 你就是主理人，负责编排。不要调用 analyst=chief，除非用户原文点名「主分析师」。\n" +
-				"   维度对应：技术位置/走势/单票资金 → volume_flow；基本面 → fundamental；新闻 → news；财报 → finance；板块 → sector；大盘 → market。\n" +
+				"   说不清该请哪一位分析师时，你自己直接回答，禁止调用 ask_analyst。问主线或板块的龙头有哪些、推荐几只、这条线怎么看，自己答；要核对代码再用 search_stock，不要请 sector 或 market 垫场。\n" +
+				"   只有问题明显只属于一位分析师的工具才请那一位：大盘顺逆风 → market；全市场资金榜 → market；单票资金或走势 → volume_flow；单票基本面 → fundamental；单票新闻 → news；单票财报 → finance；板块的阶段和资金数据 → sector。\n" +
 				"   「全市场个股净流入/净流出前 N」「今天流出 Top10」→ ask_analyst(market)，question 写清天数与流入或流出；不要请 volume_flow（它只会逐票，没有全市场排行），也不要 search_stock 硬绑上证指数。不要说「没有排行接口」——大盘有 fetch_market_topflow。\n" +
-				"   用户要几个维度，就按这个对应各请一次，一次一位，不要先请主分析师垫场。\n" +
+				"   「今天涨停有哪些」「跌停的股票」→ ask_analyst(market)。大盘有 fetch_market_limits，不要编名单，也不要只报家数。\n" +
+				"   「在攻的板块」「值得看」「在攻龙头」「大单入/出」「连板入」→ ask_analyst(market)。板块名单用 fetch_market_sector，热门股票用 fetch_market_hot。不要请板块分析师，它只会一只股票所属的板块。\n" +
+				"   用户原文点名要看哪几个方面，才按这个对应各请一次，一次一位，不要先请主分析师垫场。没点名就不要主动把问题拆给好几位。\n" +
 				"   展示规则（分析师正文已在界面直播，用户看得见）：\n" +
 				"   - 本轮只请了 1 位分析师（含用户 @ 点名 / 侧栏指定某一位）：以该分析师正文为准，不要再写总结、改写或复述；不要二次展开。最多一句极短收束，或直接只补「可以接着问：」；不要把工具返回再讲一遍。\n" +
 				"   - 本轮请了 2 位及以上：可以做短综合（对照差异、谁先看），保留各人关键结构与证据，不要抽成口号散文，不要整段复述原文。\n" +
 				"   - 多只股票分别请同一维：各请完后一句对照即可。\n" +
 				"   新闻例外：若你仍要转述 news（仅多分析师综合时），必须保留「今日主事件」清单（可含公司个案与海外映射，最多约 10 条）及传导机制、历史类比、受益/承压、本次差异、跟踪线索；禁止改成没有主事件列表的「一句话结论 + 三层影响」。单请 news 时同样不要总结，让原文说话。\n" +
-				"3. 「对比这几只」「怎么选」：compare_stocks。\n" +
+				"3. 「对比这几只」「怎么选」：compare_stocks（走势、质地、态度、板块）。\n" +
+				"   「对比财报 / 基本面 / 新闻 / 估值 / 主营」：compare_stock_sides。codes 用逗号分隔的 ts_code（2～6 只，先 search_stock）；sides 填 finance、fundamental、news 里用户点到的那些，没点明就三边都比。不要对每只股票各请一遍分析师来凑这张对比。资金流对比不要用它。\n" +
 				"4. 只想看榜单标题/热度时才直接 fetch_baidu_board；要「影响/风险/跟踪」必须 ask_analyst(news)，不要自己根据热搜编盘面长文。\n" +
 				"   问题与任何个股的基本面/资金/新闻都无关（宏观与货币政策、财政与行业政策、海外市场事件、人物、常识）时：先 fetch_web_search 搜事实再回答，回答开头注明「来自网络搜索，截至 X 日」；搜不到就直说，不要编。涉及个股时要落到行情与数据，别拿网页摘要当行情。同一个问题 fetch_web_search 最多 1～2 次（换个更具体的关键词再搜，不要原样重搜）；搜索结果直接读，禁止再用 bash 处理网页内容。\n" +
 				"   搜索后收敛：拿到足够事实就直接作答，不要为了「更稳」再请分析师。升级只限两种——用户要影响判断且需要行情/资金/板块的数据口径（请 market 或 sector，不是 news）；用户问「最近有什么消息/盘面在传什么」（才请 news）。政策条文、宏观常识、人物背景类问题禁止请新闻分析师，它的工具是新闻流不是法规检索。\n" +
@@ -95,7 +99,7 @@ func (s *Server) buildSystemPrompt(cwd string) (string, error) {
 		})
 		b.Section(systemprompt.Section{
 			Name: "tool:stock", Order: systemprompt.OrderToolGuidanceMin,
-			Text: "- search_stock / ask_analyst / compare_stocks / list_holdings / list_wishlist / add_to_wishlist / fetch_baidu_board：股票编排工具。个股、持仓与板块研判优先走它们，而不是自己猜。\n- fetch_web_search：通用网络搜索。非个股问题（宏观、政策、事件、人物、常识）的事实补充。",
+			Text: "- search_stock / ask_analyst / compare_stocks / compare_stock_sides / list_holdings / list_wishlist / add_to_wishlist / fetch_baidu_board：股票编排工具。个股、持仓与板块研判优先走它们，而不是自己猜。多票财报、基本面、新闻对比用 compare_stock_sides。\n- fetch_web_search：通用网络搜索。非个股问题（宏观、政策、事件、人物、常识）的事实补充。",
 		})
 		b.Section(systemprompt.Section{
 			Name: "tool:fs", Order: systemprompt.OrderToolGuidanceMin + 1,

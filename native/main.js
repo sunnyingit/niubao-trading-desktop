@@ -1,4 +1,4 @@
-const { app, BrowserWindow, BrowserView, Menu, shell, dialog, ipcMain, nativeImage } = require('electron');
+const { app, BrowserWindow, WebContentsView, Menu, shell, dialog, ipcMain, nativeImage, screen } = require('electron');
 const { spawn, execSync } = require('child_process');
 const http = require('http');
 const fs = require('fs');
@@ -19,7 +19,12 @@ function applyDockIcon() {
 }
 
 const PORT = process.env.PORT || '8081';
-const BASE = (process.env.HARNESS_URL || `http://127.0.0.1:${PORT}`).replace(/\/$/, '');
+// HARNESS_URL 畸形时别在 require 期直接崩，退回默认地址
+function resolveBase() {
+  const raw = (process.env.HARNESS_URL || `http://127.0.0.1:${PORT}`).replace(/\/$/, '');
+  try { return new URL(raw).origin; } catch { return `http://127.0.0.1:${PORT}`; }
+}
+const BASE = resolveBase();
 
 const PAGES = {
   market: `${BASE}/market.html`,
@@ -49,6 +54,8 @@ if (!gotLock) {
   app.on('second-instance', () => showMainWindow());
 }
 let startHidden = false;
+// before-quit 置位：后端退出回调里据此区分「正常关」和「崩了要拉起」
+let appQuitting = false;
 let stockBackend = null;
 let spawnedStockBackend = false;
 
@@ -92,8 +99,25 @@ function stockLogPath() {
   return path.join(app.getPath('userData'), 'stock-backend.log');
 }
 
+/** 异步跑子进程并把输出写进日志，超时杀掉。绝不阻塞主进程。 */
+function runLogged(cmd, args, log, timeoutMs) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (ok) => { if (!settled) { settled = true; clearTimeout(timer); resolve(ok); } };
+    let p;
+    try {
+      p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch { resolve(false); return; }
+    const timer = setTimeout(() => { try { p.kill('SIGKILL'); } catch { /* ignore */ } }, timeoutMs || 10 * 60 * 1000);
+    p.stdout.on('data', (d) => log.write(d));
+    p.stderr.on('data', (d) => log.write(d));
+    p.on('error', () => done(false));
+    p.on('exit', (code) => done(code === 0));
+  });
+}
+
 /** Cross-builds ship wheels only; fill site-packages once on first launch. */
-function ensureStockVenv() {
+async function ensureStockVenv() {
   if (stockSiteReady()) return true;
   const agent = path.join(runtimeRoot(), 'stock-agent');
   const req = path.join(agent, 'requirements.txt');
@@ -109,12 +133,11 @@ function ensureStockVenv() {
     log.write(`[stock-venv] creating relocatable site-packages with ${basePy}\n`);
     fs.mkdirSync(site, { recursive: true });
     const wheels = path.join(runtimeRoot(), 'stock-wheels');
-    const find = fs.existsSync(wheels) ? ` --find-links "${wheels}"` : '';
-    execSync(`"${basePy}" -m pip install --upgrade pip`, { stdio: ['ignore', 'pipe', 'pipe'] });
-    execSync(`"${basePy}" -m pip install --target "${site}"${find} -r "${req}"`, {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      timeout: 30 * 60 * 1000,
-    });
+    await runLogged(basePy, ['-m', 'pip', 'install', '--upgrade', 'pip'], log, 5 * 60 * 1000);
+    const ok = await runLogged(basePy, ['-m', 'pip', 'install', '--target', site]
+      .concat(fs.existsSync(wheels) ? ['--find-links', wheels] : [])
+      .concat(['-r', req]), log, 30 * 60 * 1000);
+    if (!ok) throw new Error('pip install failed (see stock-backend.log)');
     fs.writeFileSync(path.join(venv, '.relocatable'), 'relocatable=1\n');
     if (process.platform !== 'win32') {
       const bin = path.join(venv, 'bin');
@@ -435,9 +458,12 @@ function freeListenPort(port) {
   try {
     let pids = [];
     if (process.platform === 'win32') {
+      // netstat 的地址列是 `0.0.0.0:8081`：端口后必须跟空白，
+      // 否则 includes(':8081') 会误杀监听 :80810 / :18081 的无辜进程
+      const portRe = new RegExp(`:${p}\\s`);
       const out = execSync('netstat -ano', { encoding: 'utf8' });
       for (const line of out.split(/\r?\n/)) {
-        if (!line.includes(`:${p}`) || !/LISTENING/i.test(line)) continue;
+        if (!portRe.test(line) || !/LISTENING/i.test(line)) continue;
         const pid = line.trim().split(/\s+/).pop();
         if (pid && /^\d+$/.test(pid) && pid !== '0') pids.push(pid);
       }
@@ -480,10 +506,13 @@ function startBackend(apiKey) {
     });
   } else {
     const webDir = path.resolve(__dirname, '..', 'web');
+    // detached 建独立进程组：go run 的服务是孙进程，退出时按组杀才能一起带走
+    // （实测 macOS 上 SIGTERM 只打 go run 本体，孙进程会孤儿化继续占端口）
     backend = spawn('go', ['run', '../cmd/web'], {
       cwd: webDir,
       env,
       stdio: ['ignore', 'pipe', 'pipe'],
+      detached: process.platform !== 'win32',
     });
   }
   backend.on('error', (err) => {
@@ -500,8 +529,42 @@ function startBackend(apiKey) {
     }
     spawnedBackend = false;
     backend = null;
+    // 使用中挂掉要自愈，否则客户端变成连不上的白屏僵尸；连续崩就别再拉了
+    if (!appQuitting) scheduleBackendRespawn(code, signal);
   });
   return true;
+}
+
+let backendRestarts = 0;
+function reloadAllPages() {
+  Object.keys(pageViews).forEach((k) => {
+    try {
+      const wc = pageViews[k] && pageViews[k].webContents;
+      if (wc && !wc.isDestroyed()) wc.reload();
+    } catch { /* ignore */ }
+  });
+}
+function scheduleBackendRespawn(code, signal) {
+  if (backendRestarts >= 3) {
+    dialog.showErrorBox(
+      '牛宝',
+      '内置服务连续退出，不再自动重启。\n请查看日志：\n' + webLogPath()
+    );
+    app.quit();
+    return;
+  }
+  backendRestarts += 1;
+  const wait = 1500 * backendRestarts;
+  console.log(`[watchdog] web backend respawn in ${wait}ms (#${backendRestarts}, code=${code} signal=${signal})`);
+  setTimeout(async () => {
+    if (appQuitting || (backend && !backend.killed)) return;
+    if (!startBackend(readConfiguredApiKey())) return;
+    if (await waitForHealth(20000)) {
+      backendRestarts = 0;
+      reloadAllPages();
+      console.log('[watchdog] web backend back, pages reloaded');
+    }
+  }, wait);
 }
 
 function showSplash() {
@@ -588,7 +651,7 @@ function shouldReloadPage(key, url) {
 }
 
 function insertChromeCSS(wc) {
-  if (!wc || wc.isDestroyed()) return;
+  if (!wc || wc.isDestroyed() || wc._chromeCSS) return;
   wc.insertCSS(`
     html { --electron-title-pad: 0px; }
     .navbar { padding-left: var(--electron-title-pad) !important; -webkit-app-region: drag; }
@@ -604,7 +667,7 @@ function insertChromeCSS(wc) {
     body > div > header input,
     body > div > header textarea,
     body > div > header select { -webkit-app-region: no-drag; }
-  `).catch(() => {});
+  `).then(() => { if (!wc.isDestroyed()) wc._chromeCSS = true; }).catch(() => {});
 }
 
 function layoutActivePage() {
@@ -614,8 +677,8 @@ function layoutActivePage() {
   const b = win.getContentBounds();
   // Guard against transient 0×0 bounds mid fullscreen transition.
   if (!b.width || !b.height) return;
+  // WebContentsView 没有 setAutoResize；窗口 resize 事件会重新走到这里补边界。
   view.setBounds({ x: 0, y: 0, width: b.width, height: b.height });
-  view.setAutoResize({ width: true, height: true });
 }
 
 // macOS leave-full-screen / unmaximize often fires before content bounds settle;
@@ -648,10 +711,17 @@ function attachPageView(view) {
     if (key === activePageKey && !shouldReloadPage(key, url)) return;
     loadPage(url);
   });
-  wc.on('did-finish-load', () => insertChromeCSS(wc));
+  // 每次导航都是新文档，标题栏 CSS 要重插；同一文档内切页不重复插。
+  wc.on('did-finish-load', () => { wc._crashCount = 0; wc._chromeCSS = false; insertChromeCSS(wc); });
   // 渲染进程崩溃/被杀（OOM、段错误等）时自动整页重载，别让用户对着白屏。
+  // 连续崩就别无限拉，避免崩溃循环把 CPU 和日志打爆。
   wc.on('render-process-gone', (_event, details) => {
     if (details.reason === 'clean-exit') return;
+    wc._crashCount = (wc._crashCount || 0) + 1;
+    if (wc._crashCount > 3) {
+      console.error(`[crash] renderer keeps crashing (${details.reason}), stop auto-reload:`, wc.getURL());
+      return;
+    }
     console.error(`[crash] page renderer gone (${details.reason}), reloading`, wc.getURL());
     setTimeout(() => {
       try {
@@ -666,18 +736,53 @@ function attachPageView(view) {
   wc.on('responsive', () => console.info('[info] page renderer responsive again:', wc.getURL()));
 }
 
-function makePageView() {
-  const view = new BrowserView({
+// 各页面自己的底色：视图先铺同色，页面渲染跟上之前不会闪白。
+const PAGE_BG = { index: '#ffffff', settings: '#EEF0F3', scan: '#EEF0F3' };
+
+function makePageView(key) {
+  const view = new WebContentsView({
     webPreferences: {
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
-      // 切走页面时勿节流定时器/动画，否则问问/研判 SSE 渲染会卡住。
-      backgroundThrottling: false,
+      // 只有流式页面（问问/研判）切到后台也要继续渲染 SSE；其余页面
+      // 隐藏时允许 Chromium 节流定时器和动画，别让常驻页面白烧 CPU。
+      backgroundThrottling: key === 'dialog' || key === 'index',
+      backgroundColor: PAGE_BG[key] || '#F1F2F4',
     },
   });
   attachPageView(view);
+  // 所有页面视图常挂在 contentView 上，切换只改可见性：
+  // BrowserView 的 remove/set 每次都要重建合成表面，是切页卡顿的老根源。
+  win.contentView.addChildView(view);
+  view.setVisible(false);
   return view;
+}
+
+// 切回常驻页面时给一个很轻的入场：盖一层页面底色的遮罩再淡出。
+// 不碰 body 的 transform/opacity——市场页 body 里嵌着 iframe，
+// 对它做 transform 会拖着整个合成层位移，页面看起来在抖。
+function playPageIn(wc) {
+  if (!wc || wc.isDestroyed()) return;
+  try {
+    wc.executeJavaScript(`(() => {
+      const b = document.body; if (!b) return;
+      let o = document.getElementById('__pIn');
+      if (!o) {
+        o = document.createElement('div');
+        o.id = '__pIn';
+        const bg = getComputedStyle(b).backgroundColor;
+        o.style.cssText = 'position:fixed;inset:0;z-index:2147483646;pointer-events:none;background:' + (bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#FFFFFF');
+        b.appendChild(o);
+      }
+      o.style.opacity = '1';
+      o.getAnimations().forEach((a) => a.cancel());
+      requestAnimationFrame(() => {
+        o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out' })
+          .onfinish = () => o.remove();
+      });
+    })()`, false).catch(() => {});
+  } catch { /* ignore */ }
 }
 
 function loadPage(url) {
@@ -687,21 +792,55 @@ function loadPage(url) {
   let view = pageViews[key];
   const first = !view || !view.webContents || view.webContents.isDestroyed();
   if (first) {
-    view = makePageView();
+    view = makePageView(key);
     pageViews[key] = view;
   }
-  if (activePageKey && activePageKey !== key && pageViews[activePageKey]) {
-    try { win.removeBrowserView(pageViews[activePageKey]); } catch { /* ignore */ }
-  }
-  win.setBrowserView(view);
+  const prev = activePageKey && activePageKey !== key ? pageViews[activePageKey] : null;
   activePageKey = key;
+  // 先按当前窗口摆好边界，再亮新页、同一拍里隐掉旧页：
+  // 合成器一次合成完成切换，中间不会露出窗口底色。
   layoutActivePage();
+  view.setVisible(true);
+  if (prev && prev !== view) {
+    try { prev.setVisible(false); } catch { /* ignore */ }
+  }
   if (first || shouldReloadPage(key, target)) {
     view.webContents.loadURL(target);
   } else {
     insertChromeCSS(view.webContents);
+    if (prev) playPageIn(view.webContents);
   }
   if (!win.isVisible() && !startHidden) win.show();
+}
+
+// 首次切到一个页面要整页加载才看得到内容；启动后闲时把最常用的
+// 研判/问问/交易先在后台备好（错开时间，不跟启动抢资源），切过去就秒开。
+// 内存紧张的机器（<700MB 空闲）跳过，别为秒开把系统拖进交换。
+function prewarmPages() {
+  let tight = false;
+  try { tight = process.getSystemMemoryInfo().free < 700 * 1024; } catch { /* ignore */ }
+  if (tight) { console.log('[prewarm] skip: memory tight'); return; }
+  let delay = 6000;
+  for (const key of ['index', 'dialog', 'holdings']) {
+    setTimeout(() => {
+      if (win && !win.isDestroyed() && !pageViews[key]) {
+        const view = makePageView(key);
+        pageViews[key] = view;
+        view.webContents.loadURL(PAGES[key]);
+      }
+    }, delay);
+    delay += 6000;
+  }
+}
+
+// 长期挂在托盘跑，日志不能无限追加：超过 8MB 就轮一份 .old 出来
+function rotateLog(p, maxBytes) {
+  try {
+    const st = fs.statSync(p);
+    if (st.size > (maxBytes || 8 * 1024 * 1024)) {
+      fs.renameSync(p, p + '.old');
+    }
+  } catch { /* 没有或不生效就算了 */ }
 }
 
 function buildMenu() {
@@ -745,15 +884,88 @@ function buildMenu() {
   ]));
 }
 
+function windowStatePath() {
+  return path.join(app.getPath('userData'), 'window-state.json');
+}
+
+// 第一次打开：可用屏幕（去掉菜单栏和程序坞）的 90%，居中。
+// 宽至少 1360，这样工作台去掉左侧导航后仍能两列排、市场页两栏卡也更宽裕。高按大约 3:2，但不盖住程序坞。
+function defaultWindowBounds() {
+  const area = screen.getPrimaryDisplay().workArea;
+  const width = Math.min(area.width, Math.max(Math.min(1360, area.width), Math.round(area.width * 0.9)));
+  const height = Math.min(area.height, Math.max(Math.min(800, area.height), Math.min(Math.round(width / 1.5), Math.round(area.height * 0.85))));
+  return {
+    x: Math.round(area.x + (area.width - width) / 2),
+    y: Math.round(area.y + (area.height - height) / 2),
+    width,
+    height,
+  };
+}
+
+// 「默认窗口宽度」升版：已装过的机器记住的是旧窗口大小，升级后一次性
+// 拉宽到新默认（居中偏移并夹在屏内），之后仍尊重用户自己拖的大小。
+const WIDTH_DEFAULT_V = 2;
+function applyWidthDefaultBump(saved) {
+  if (!saved || saved.maximized || (saved.wv || 0) >= WIDTH_DEFAULT_V) return saved;
+  const def = defaultWindowBounds();
+  const b = saved.bounds;
+  if (b.width >= def.width) return saved;
+  const area = screen.getDisplayMatching({ ...b, width: def.width }).workArea;
+  const width = Math.min(def.width, area.width);
+  const x = Math.max(area.x, Math.min(b.x - Math.round((width - b.width) / 2), area.x + area.width - width));
+  saved.bounds = { ...b, x, width };
+  return saved;
+}
+
+function savedWindowState() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(windowStatePath(), 'utf8'));
+    const bounds = { x: Number(raw.x), y: Number(raw.y), width: Number(raw.width), height: Number(raw.height) };
+    if (![bounds.width, bounds.height].every((n) => n >= 640)) return null;
+    const area = screen.getDisplayMatching(bounds).workArea;
+    const visibleW = Math.min(bounds.x + bounds.width, area.x + area.width) - Math.max(bounds.x, area.x);
+    const visibleH = Math.min(bounds.y + bounds.height, area.y + area.height) - Math.max(bounds.y, area.y);
+    if (visibleW < 240 || visibleH < 160) return null;
+    bounds.width = Math.min(bounds.width, area.width);
+    bounds.height = Math.min(bounds.height, area.height);
+    return { bounds, maximized: !!raw.maximized, wv: Number(raw.wv) || 0 };
+  } catch {
+    return null;
+  }
+}
+
+let windowStateTimer = null;
+function saveWindowState() {
+  if (!win || win.isDestroyed()) return;
+  const maximized = win.isMaximized();
+  const bounds = maximized && typeof win.getNormalBounds === 'function' ? win.getNormalBounds() : win.getBounds();
+  try {
+    fs.writeFileSync(windowStatePath(), JSON.stringify({ ...bounds, maximized, wv: WIDTH_DEFAULT_V }));
+  } catch { /* ignore */ }
+}
+
+function scheduleSaveWindowState() {
+  clearTimeout(windowStateTimer);
+  windowStateTimer = setTimeout(saveWindowState, 400);
+}
+
 function createWindow() {
   const isMac = process.platform === 'darwin';
   applyDockIcon();
+  const saved = applyWidthDefaultBump(savedWindowState());
+  if (saved) {
+    // 迁移结果立刻落盘：就算启动后马上退出，加宽和版本标记也不会丢
+    try {
+      fs.writeFileSync(windowStatePath(), JSON.stringify({ ...saved.bounds, maximized: saved.maximized, wv: WIDTH_DEFAULT_V }));
+    } catch { /* ignore */ }
+  }
+  const bounds = (saved && saved.bounds) || defaultWindowBounds();
   win = new BrowserWindow({
-    width: 1400,
-    height: 940,
+    ...bounds,
     minWidth: 960,
     minHeight: 640,
-    backgroundColor: '#ffffff',
+    // 窗口底色用应用灰而不是纯白，切页瞬间露出来也不刺眼
+    backgroundColor: '#F1F2F4',
     title: '牛宝',
     icon: appIconPath(),
     show: false,
@@ -770,8 +982,12 @@ function createWindow() {
     },
   });
 
-  win.once('ready-to-show', () => { if (!startHidden) win.show(); });
-  win.on('resize', () => layoutActivePage());
+  win.once('ready-to-show', () => {
+    if (saved && saved.maximized) win.maximize();
+    if (!startHidden) win.show();
+  });
+  win.on('resize', () => { layoutActivePage(); scheduleSaveWindowState(); });
+  win.on('move', () => scheduleSaveWindowState());
   // Windows/Linux: fires after resize finishes. macOS: no-op if unsupported.
   win.on('resized', () => layoutActivePage());
   ['enter-full-screen', 'leave-full-screen', 'maximize', 'unmaximize', 'restore', 'show'].forEach((ev) => {
@@ -791,6 +1007,7 @@ function createWindow() {
   });
   // 托盘常驻：关窗口只是藏起来，定时任务和提醒继续跑；从托盘菜单退出才真退出
   win.on('close', (event) => {
+    saveWindowState();
     if (hostApi && hostApi.shouldHideOnClose()) {
       event.preventDefault();
       win.hide();
@@ -798,6 +1015,7 @@ function createWindow() {
   });
 
   loadPage(PAGES.market);
+  prewarmPages();
 }
 
 // 股票数据服务（Python，8090）：安装包自带 stock-agent + stock-venv；开发时也可旁路仓库。
@@ -817,7 +1035,7 @@ async function ensureStockBackend() {
     return;
   }
   if (!stockSiteReady()) {
-    ensureStockVenv();
+    await ensureStockVenv();
   }
   const py = stockPythonBin();
   const dataDir = stockDataDir();
@@ -851,8 +1069,12 @@ async function ensureStockBackend() {
   stockBackend.on('error', (err) => log.write(String(err) + '\n'));
   stockBackend.on('exit', (code, signal) => {
     log.write(`[stock] exited code=${code} signal=${signal}\n`);
+    // 每次重启都会新开一个日志流，这里不 end 的话 fd 会随重启次数漏
+    try { log.end(); } catch { /* ignore */ }
     spawnedStockBackend = false;
     stockBackend = null;
+    // 8090 挂了市场卡会全空；同样带次数上限地拉起来
+    if (!appQuitting) scheduleStockRespawn();
   });
   // Wait briefly so the first market page load is less likely to race an empty port.
   const deadline = Date.now() + 60_000;
@@ -863,9 +1085,36 @@ async function ensureStockBackend() {
   }
 }
 
+let stockRestarts = 0;
+// 市场壳页的 iframe 只有整页重载才会重连 8090；boot 拉起和 watchdog 拉起后都要补一次
+function reloadMarketPage() {
+  const mk = pageViews.market;
+  try { if (mk && mk.webContents && !mk.webContents.isDestroyed()) mk.webContents.reload(); } catch { /* ignore */ }
+}
+function scheduleStockRespawn() {
+  if (stockRestarts >= 3) {
+    console.error('[watchdog] stock backend keeps exiting; stop respawning (see stock-backend.log)');
+    return;
+  }
+  stockRestarts += 1;
+  const wait = 2000 * stockRestarts;
+  console.log(`[watchdog] stock backend respawn in ${wait}ms (#${stockRestarts})`);
+  setTimeout(async () => {
+    if (appQuitting) return;
+    if (await stockApiHealthy()) { stockRestarts = 0; return; }
+    await ensureStockBackend();
+    if (await stockApiHealthy()) {
+      stockRestarts = 0;
+      reloadMarketPage();
+    }
+  }, wait);
+}
+
 async function boot() {
   applyDockIcon();
   buildMenu();
+  rotateLog(webLogPath());
+  rotateLog(stockLogPath());
   // 开机自启时只带托盘起来，不抢焦点弹窗口
   startHidden = process.argv.includes('--hidden') || (app.getLoginItemSettings && app.getLoginItemSettings().wasOpenedAsHidden);
   // 没有模型 Key 时先走启动引导（可跳过）；有 Key / 隐藏启动则直接拉服务。
@@ -904,18 +1153,33 @@ async function boot() {
     return;
   }
   closeSplash();
-  await ensureStockBackend();
+  // 窗口先出来：首次安装要补 stock venv（pip 可能装好几分钟），
+  // 不能让用户对着「splash 已关、窗口又没出」的空档以为应用死了。
+  // 8090 起来后市场页 iframe 才连得上，所以起来后补一次整页刷新。
+  const stockDownAtBoot = !(await stockApiHealthy());
   createWindow();
   hostApi = host.init({
     app, electron, pageBase: BASE, showMainWindow, loadPage,
     iconPath: appIconPath(), userData: app.getPath('userData'),
   });
+  ensureStockBackend()
+    .then(async () => { if (stockDownAtBoot && (await stockApiHealthy())) reloadMarketPage(); })
+    .catch((err) => console.error('[stock] ensure failed:', err));
 }
 
-if (gotLock) app.whenReady().then(boot);
+if (gotLock) app.whenReady().then(boot).catch((err) => {
+  // boot 任何一步抛异常都不能卡在启动画面变僵尸：关掉 splash、告知日志、退出
+  console.error('boot failed:', err);
+  try { closeSplash(); } catch { /* ignore */ }
+  dialog.showErrorBox('牛宝', '启动出错：' + (err && err.message ? err.message : err) + '\n请查看日志：\n' + webLogPath());
+  app.quit();
+});
 
 app.on('activate', () => {
+  // mac 关窗藏到托盘后窗口还在（hidden）：点 dock 图标要把窗口拉回来，
+  // 原来只处理了「窗口全关」的分支，托盘常驻模式下点 dock 会没反应。
   if (BrowserWindow.getAllWindows().length === 0 && app.isReady()) createWindow();
+  else showMainWindow();
 });
 
 app.on('window-all-closed', () => {
@@ -923,7 +1187,24 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' && !(hostApi && hostApi.shouldHideOnClose())) app.quit();
 });
 
+function killTree(child) {
+  if (!child) return;
+  try {
+    // 开发模式 spawn 用了 detached：按进程组杀，把 go run 的孙进程（真正的服务）一起带走
+    if (process.platform !== 'win32') process.kill(-child.pid, 'SIGTERM');
+    // Windows 没有进程组：taskkill /T 连孙进程一起杀（node 的 kill() 只打直接子进程）
+    else {
+      const { spawn: sp } = require('child_process');
+      const tk = sp('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+      tk.on('error', () => { try { child.kill(); } catch { /* ignore */ } });
+    }
+  } catch {
+    try { child.kill('SIGTERM'); } catch { /* ignore */ }
+  }
+}
+
 app.on('before-quit', () => {
+  appQuitting = true;
   if (spawnedStockBackend && stockBackend) {
     spawnedStockBackend = false;
     try { stockBackend.kill('SIGTERM'); } catch { /* ignore */ }
@@ -931,7 +1212,7 @@ app.on('before-quit', () => {
   }
   if (spawnedBackend && backend) {
     spawnedBackend = false;
-    backend.kill('SIGTERM');
+    killTree(backend);
     backend = null;
   }
 });

@@ -86,14 +86,27 @@ func (s *Server) customCodes(t custom.Task) []string {
 		for _, w := range s.personal.WatchList() {
 			out = append(out, w.Code)
 		}
-		return out
-	}
-	for _, sub := range s.personal.Subjects() {
-		if t.Scope == "all" || (t.Scope == "hold" && sub.Tier == "hold") || (t.Scope == "wish" && sub.Tier == "wish") {
-			out = append(out, sub.Code)
+	} else {
+		for _, sub := range s.personal.Subjects() {
+			if t.Scope == "all" || (t.Scope == "hold" && sub.Tier == "hold") || (t.Scope == "wish" && sub.Tier == "wish") {
+				out = append(out, sub.Code)
+			}
 		}
 	}
-	return out
+	if len(t.Skip) == 0 {
+		return out
+	}
+	skip := map[string]bool{}
+	for _, code := range t.Skip {
+		skip[code] = true
+	}
+	kept := make([]string, 0, len(out))
+	for _, code := range out {
+		if !skip[code] {
+			kept = append(kept, code)
+		}
+	}
+	return kept
 }
 
 func (s *Server) customHandler(c *sched.JobCtx) (any, error) {
@@ -104,11 +117,18 @@ func (s *Server) customHandler(c *sched.JobCtx) (any, error) {
 	}
 	switch t.Kind {
 	case custom.Analyze:
+		var out any
+		var err error
 		if len(t.Analysts) > 0 {
-			return s.customDimensions(c, t)
+			out, err = s.customDimensions(c, t)
+		} else {
+			c.Input()["force"] = true // the user asked for a fresh conclusion at this time
+			out, err = s.nightly(c)
 		}
-		c.Input()["force"] = true // the user asked for a fresh conclusion at this time
-		return s.nightly(c)
+		if err != nil {
+			return nil, err
+		}
+		return s.attachAnalyzeDialog(c, t, out)
 	case custom.Ask:
 		return s.customAsk(c, t)
 	case custom.Scan:
@@ -208,6 +228,109 @@ func (s *Server) saveScheduledAskDialog(userText, answer string) (string, error)
 	return string(sess.ID()), nil
 }
 
+// attachAnalyzeDialog writes one 问问 session for a finished 定时分析, the same
+// place 定时提问 already leaves its answer. The conclusion bundle and the inbox
+// note stay; this only adds the conversation.
+func (s *Server) attachAnalyzeDialog(c *sched.JobCtx, t custom.Task, out any) (any, error) {
+	code := c.Unit()
+	answer := ""
+	if len(t.Analysts) > 0 {
+		if m, ok := out.(map[string]any); ok {
+			answer, _ = m["text"].(string)
+		}
+	} else {
+		answer = s.bundleDialogText(code)
+	}
+	sid, err := s.saveScheduledAskDialog(analyzeUserText(t, s.stockName(code)), answer)
+	if err != nil {
+		return nil, err
+	}
+	if raw, ok := out.(map[string]any); ok && raw != nil {
+		if lines, ok := raw["lines"].([]string); ok && s.inbox != nil {
+			_, _, err = s.inbox.Publish("custom.analysis", "stock", code, map[string]any{
+				"task": t.Title, "name": s.stockName(code), "ts_code": code, "lines": lines, "session_id": sid,
+			}, fmt.Sprintf("custom.analysis:%s:%s:%s", t.ID, code, c.RunID()), inbox.Options{})
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	m, ok := out.(map[string]any)
+	if !ok || m == nil {
+		m = map[string]any{}
+	}
+	m["session_id"] = sid
+	m["link"] = "/dialog.html?session=" + sid
+	return m, nil
+}
+
+func analyzeUserText(t custom.Task, name string) string {
+	body := "按固定流程重新分析这只股票。"
+	if len(t.Analysts) > 0 {
+		var labels []string
+		for _, id := range t.Analysts {
+			if l := custom.AnalystLabel[id]; l != "" {
+				labels = append(labels, l)
+			}
+		}
+		if len(labels) > 0 {
+			body = "只看" + strings.Join(labels, "、") + "。"
+		}
+	}
+	return scheduledAnalyzeTitlePrefix + t.Title + " · " + name + "\n\n" + body
+}
+
+func (s *Server) bundleDialogText(code string) string {
+	b := s.readBundle(code)
+	if b == nil || b.Chief == nil {
+		return "这次没有写成结论。"
+	}
+	var parts []string
+	verdict, _ := b.Chief["verdict"].(string)
+	text, _ := b.Chief["text"].(string)
+	head := "主分析师"
+	if strings.TrimSpace(verdict) != "" {
+		head += "：" + strings.TrimSpace(verdict)
+	}
+	if strings.TrimSpace(text) != "" {
+		head += "\n" + strings.TrimSpace(text)
+	}
+	parts = append(parts, head)
+	for _, row := range b.Analysts {
+		label := row.Label
+		if label == "" {
+			label = diagnosisLabel[row.Dimension]
+		}
+		if label == "" {
+			label = row.Dimension
+		}
+		if row.State != "ok" {
+			reason := strings.TrimSpace(row.Reason)
+			if reason == "" {
+				reason = "这次没能发言"
+			}
+			parts = append(parts, label+"："+reason)
+			continue
+		}
+		st, _ := row.Headline["status_text"].(string)
+		body, _ := row.Headline["text"].(string)
+		st, body = strings.TrimSpace(st), strings.TrimSpace(body)
+		line := label + "："
+		switch {
+		case st != "" && body != "":
+			line += st + " — " + body
+		case body != "":
+			line += body
+		case st != "":
+			line += st
+		default:
+			continue
+		}
+		parts = append(parts, line)
+	}
+	return strings.Join(parts, "\n\n")
+}
+
 func (s *Server) canBuildDialogAgent() bool {
 	return s.store != nil && s.agents != nil && s.pythonEnv != nil && s.sandboxProv != nil && s.skills != nil
 }
@@ -269,7 +392,7 @@ func (s *Server) customDimensions(c *sched.JobCtx, t custom.Task) (any, error) {
 	}
 	unlock := s.lockCode(code)
 	defer unlock()
-	var lines []string
+	var full, short []string
 	okCount := 0
 	for _, id := range t.Analysts {
 		id := id
@@ -285,27 +408,33 @@ func (s *Server) customDimensions(c *sched.JobCtx, t custom.Task) (any, error) {
 		}
 		label := custom.AnalystLabel[id]
 		if o.State != "ok" {
-			lines = append(lines, label+"：这次没能发言（"+clipText(o.Reason, 60)+"）")
+			note := label + "：这次没能发言（" + clipText(o.Reason, 60) + "）"
+			full = append(full, note)
+			short = append(short, note)
 			continue
 		}
 		okCount++
 		verdict, _ := o.Headline["status_text"].(string)
 		text, _ := o.Headline["text"].(string)
-		line := label + "："
-		if verdict != "" {
-			line += verdict + " — "
-		}
-		lines = append(lines, line+clipText(text, 160))
+		full = append(full, dimensionLine(label, verdict, text, 0))
+		short = append(short, dimensionLine(label, verdict, text, 160))
 	}
 	if okCount == 0 && !c.LastTry() {
 		return nil, sched.Transient("几位分析师都没能发言")
 	}
-	_, _, err := s.inbox.Publish("custom.analysis", "stock", code, map[string]any{"task": t.Title, "name": s.stockName(code), "ts_code": code, "lines": lines},
-		fmt.Sprintf("custom.analysis:%s:%s:%s", t.ID, code, c.RunID()), inbox.Options{})
-	if err != nil {
-		return nil, err
+	return map[string]any{"ts_code": code, "analysed": okCount, "text": strings.Join(full, "\n\n"), "lines": short, "name": s.stockName(code)}, nil
+}
+
+func dimensionLine(label, verdict, text string, limit int) string {
+	line := label + "："
+	if verdict != "" {
+		line += verdict + " — "
 	}
-	return map[string]any{"ts_code": code, "analysed": okCount}, nil
+	body := strings.TrimSpace(text)
+	if limit > 0 {
+		body = clipText(body, limit)
+	}
+	return line + body
 }
 
 // customFacts gathers what one stock looks like, fetching only what the task's conditions need.
@@ -385,7 +514,7 @@ func (s *Server) customView(t custom.Task) map[string]any {
 	}
 	codes := s.customCodes(t)
 	v := map[string]any{
-		"id": t.ID, "title": t.Title, "kind": t.Kind, "kind_text": custom.KindText(t.Kind), "scope": t.Scope, "codes": t.Codes, "scope_text": t.ScopeText(names),
+		"id": t.ID, "title": t.Title, "kind": t.Kind, "kind_text": custom.KindText(t.Kind), "scope": t.Scope, "codes": t.Codes, "skip": t.Skip, "scope_text": t.ScopeText(names),
 		"at": t.At, "every": t.Every, "days": t.Days, "schedule_text": t.ScheduleText(), "question": t.Question, "rules": t.Rules, "match": t.Match, "rules_text": t.RulesText(),
 		"analysts": t.Analysts, "analysts_text": t.AnalystsText(), "enabled": t.Enabled, "count": len(codes),
 	}
@@ -408,7 +537,7 @@ func (s *Server) customView(t custom.Task) map[string]any {
 			at = r.ScheduledFor
 		}
 		last := map[string]any{"state": r.State, "at": time.UnixMilli(at).In(sched.Zone).Format("01-02 15:04"), "counts": r.Counts, "trigger": r.Trigger}
-		if t.Kind == custom.Ask {
+		if t.Kind == custom.Ask || t.Kind == custom.Analyze {
 			if links := dialogLinksFromJobs(s.sch.Store.Jobs(r.ID)); len(links) > 0 {
 				last["dialog_links"] = links
 			}
