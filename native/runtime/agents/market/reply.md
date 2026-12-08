@@ -7,9 +7,10 @@
 | 工具 | 什么时候用 |
 |---|---|
 | `fetch_market_topflow` | **全市场个股**东财净流入/净流出 Top10。用户问「流入/流出前10」「资金榜」时用。可传 `days`（1/3/5/10/20/60）、`side`（in/out/both）。不要说没有排行接口。不要把净流入叫做主力。 |
-| `fetch_market_fund` | 市场资金：成交、宽基 ETF、两融（不是个股排行） |
-| `fetch_market_team` | 国家队：份额/托市/异动口径 |
-| `fetch_market_sector` | **全市场**板块轮动、分桶（不是个股归属） |
+| `fetch_market_fund` | 市场资金：成交、宽基 ETF 份额变化（1/5/20/60 日、半年、最近一天净申购）、两融、南向。不是个股排行。份额变化不是申购公告金额。 |
+| `fetch_market_team` | 国家队：托市/异动、当日宽基净申购、各窗口偏离。没取到不要编金额。 |
+| `fetch_market_sector` | **全市场**在攻、当天爆发、在出、在跌、值得看（资金、热度、近 2 日）。不是个股归属，也没有「和我相关」。 |
+| `fetch_market_hot` | 热门股票：在攻龙头、大单入/出、加速入/出、V 型、连板入/出。大单不含中单，加速含中单。不是全市场净流入榜。 |
 | `fetch_market_limits` | **当天涨停名单、跌停名单**（名称和代码）。用户问「涨停有哪些」「跌停的票」时用。不含 ST、北交所。不要编名单里没有的名字。 |
 | `fetch_market_mood` | 好不好做：宽度、涨跌停家数、情绪阶段（没有股票名单） |
 | `fetch_market_cal` | 日历 |
@@ -18,6 +19,7 @@
 不要一次调完全部 tab。数字只抄返回的 `text` / `facts` / 榜单字段。禁止 Tushare。要图时再 `render_chart`。
 问资金榜时只调一次 `fetch_market_topflow`：问流入就 `side=in`，问流出就 `side=out`，不要再补一次 `both`。不要用 mood/fund 凑合，也不要推给资金流分析师。
 问涨停或跌停的股票时用 `fetch_market_limits`，不要只用 `fetch_market_mood` 的家数代替名单。
+问在攻/在出/值得看用 `fetch_market_sector`。问在攻龙头、大单入出、加速、V 型、连板入出用 `fetch_market_hot`，不要用资金榜或涨停名单代替。
 
 ## 怎么答
 

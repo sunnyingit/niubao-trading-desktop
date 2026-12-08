@@ -330,6 +330,8 @@ func analystToolLabel(name string) string {
 		return "看资金榜"
 	case "fetch_market_limits":
 		return "看涨跌停"
+	case "fetch_market_hot":
+		return "看热门股"
 	default:
 		if name == "" {
 			return ""
@@ -1370,9 +1372,10 @@ func (s *Server) registerMarketTools(toolRegistry *coretools.Registry, cfg agent
 		return errors.New("python 还没有准备好")
 	}
 	parts := []struct{ name, text string }{
-		{"fetch_market_fund", "读取市场资金：两市成交、宽基 ETF、两融。追问市场资金时用。不是个股大单。"},
-		{"fetch_market_team", "读取国家队相关：宽基份额托市/异动口径。没取到就如实说，不要编申购金额。"},
-		{"fetch_market_sector", "读取全市场板块轮动与分桶。不是这只股的板块归属。"},
+		{"fetch_market_fund", "读取市场资金：两市成交、宽基 ETF 份额（含 1/5/20/60 日和半年变化、最近一天净申购）、两融、南向。追问市场资金时用。不是个股大单。份额变化不是申购公告金额。"},
+		{"fetch_market_team", "读取国家队：宽基份额托市/异动、当日宽基净申购和各窗口偏离。没取到就如实说，不要编申购金额。"},
+		{"fetch_market_sector", "读取全市场板块：在攻、当天爆发、在出、在跌、值得看，带资金、热度和近 2 日涨跌。不是这只股的板块归属，也没有「和我相关」（那要持仓）。"},
+		{"fetch_market_hot", "读取热门股票八个名单：在攻龙头、大单入、大单出、加速入、加速出、V型、连板入、连板出。在攻龙头跟当前在攻板块。大单不含中单，加速含中单。资金是 1/3/5 日，单位亿元。不是全市场净流入榜。"},
 		{"fetch_market_mood", "读取好不好做：宽度、涨跌停家数、情绪阶段。只有家数，没有股票名单。"},
 		{"fetch_market_limits", "读取当天涨停股票和跌停股票名单（名称、代码、连板）。用户问「今天涨停有哪些」「跌停的票」时用。不含 ST、北交所。不要编名单里没有的名字。家数和情绪阶段用 fetch_market_mood。"},
 		{"fetch_market_cal", "读取市场日历与近期事件。"},

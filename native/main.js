@@ -458,9 +458,12 @@ function freeListenPort(port) {
   try {
     let pids = [];
     if (process.platform === 'win32') {
+      // netstat 的地址列是 `0.0.0.0:8081`：端口后必须跟空白，
+      // 否则 includes(':8081') 会误杀监听 :80810 / :18081 的无辜进程
+      const portRe = new RegExp(`:${p}\\s`);
       const out = execSync('netstat -ano', { encoding: 'utf8' });
       for (const line of out.split(/\r?\n/)) {
-        if (!line.includes(`:${p}`) || !/LISTENING/i.test(line)) continue;
+        if (!portRe.test(line) || !/LISTENING/i.test(line)) continue;
         const pid = line.trim().split(/\s+/).pop();
         if (pid && /^\d+$/.test(pid) && pid !== '0') pids.push(pid);
       }
@@ -503,10 +506,13 @@ function startBackend(apiKey) {
     });
   } else {
     const webDir = path.resolve(__dirname, '..', 'web');
+    // detached 建独立进程组：go run 的服务是孙进程，退出时按组杀才能一起带走
+    // （实测 macOS 上 SIGTERM 只打 go run 本体，孙进程会孤儿化继续占端口）
     backend = spawn('go', ['run', '../cmd/web'], {
       cwd: webDir,
       env,
       stdio: ['ignore', 'pipe', 'pipe'],
+      detached: process.platform !== 'win32',
     });
   }
   backend.on('error', (err) => {
@@ -1181,6 +1187,22 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' && !(hostApi && hostApi.shouldHideOnClose())) app.quit();
 });
 
+function killTree(child) {
+  if (!child) return;
+  try {
+    // 开发模式 spawn 用了 detached：按进程组杀，把 go run 的孙进程（真正的服务）一起带走
+    if (process.platform !== 'win32') process.kill(-child.pid, 'SIGTERM');
+    // Windows 没有进程组：taskkill /T 连孙进程一起杀（node 的 kill() 只打直接子进程）
+    else {
+      const { spawn: sp } = require('child_process');
+      const tk = sp('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+      tk.on('error', () => { try { child.kill(); } catch { /* ignore */ } });
+    }
+  } catch {
+    try { child.kill('SIGTERM'); } catch { /* ignore */ }
+  }
+}
+
 app.on('before-quit', () => {
   appQuitting = true;
   if (spawnedStockBackend && stockBackend) {
@@ -1190,7 +1212,7 @@ app.on('before-quit', () => {
   }
   if (spawnedBackend && backend) {
     spawnedBackend = false;
-    backend.kill('SIGTERM');
+    killTree(backend);
     backend = null;
   }
 });

@@ -1,4 +1,4 @@
-只讲市场级事实。市场板块 ≠ 个股归属；市场资金 ≠ 个股大单；全市场个股资金榜用 fetch_market_topflow，当天涨停和跌停名单用 fetch_market_limits，不要推给资金流，也不要用家数代替名单。
+只讲市场级事实。市场板块 ≠ 个股归属；市场资金 ≠ 个股大单；全市场个股资金榜用 fetch_market_topflow，当天涨停和跌停名单用 fetch_market_limits，在攻/在出/值得看用 fetch_market_sector，热门股票八个名单用 fetch_market_hot。不要推给资金流或板块分析师，也不要用家数代替名单。
 国家队没取到就写没取到，不编申购金额。
 strength 只衡量市场证据是否清晰同向。不要写 status / status_text。
 text 内禁止英文双引号 `"`（用「」）。对用户可见正文不要写 mk. 编号。

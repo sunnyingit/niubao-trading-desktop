@@ -79,6 +79,7 @@ func (s *Server) buildSystemPrompt(cwd string) (string, error) {
 				"   只有问题明显只属于一位分析师的工具才请那一位：大盘顺逆风 → market；全市场资金榜 → market；单票资金或走势 → volume_flow；单票基本面 → fundamental；单票新闻 → news；单票财报 → finance；板块的阶段和资金数据 → sector。\n" +
 				"   「全市场个股净流入/净流出前 N」「今天流出 Top10」→ ask_analyst(market)，question 写清天数与流入或流出；不要请 volume_flow（它只会逐票，没有全市场排行），也不要 search_stock 硬绑上证指数。不要说「没有排行接口」——大盘有 fetch_market_topflow。\n" +
 				"   「今天涨停有哪些」「跌停的股票」→ ask_analyst(market)。大盘有 fetch_market_limits，不要编名单，也不要只报家数。\n" +
+				"   「在攻的板块」「值得看」「在攻龙头」「大单入/出」「连板入」→ ask_analyst(market)。板块名单用 fetch_market_sector，热门股票用 fetch_market_hot。不要请板块分析师，它只会一只股票所属的板块。\n" +
 				"   用户原文点名要看哪几个方面，才按这个对应各请一次，一次一位，不要先请主分析师垫场。没点名就不要主动把问题拆给好几位。\n" +
 				"   展示规则（分析师正文已在界面直播，用户看得见）：\n" +
 				"   - 本轮只请了 1 位分析师（含用户 @ 点名 / 侧栏指定某一位）：以该分析师正文为准，不要再写总结、改写或复述；不要二次展开。最多一句极短收束，或直接只补「可以接着问：」；不要把工具返回再讲一遍。\n" +

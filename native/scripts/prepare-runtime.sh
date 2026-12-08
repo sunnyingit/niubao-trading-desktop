@@ -112,7 +112,11 @@ PY_ARCHIVE="cpython-${PYTHON_VER}+${PYTHON_RELEASE}-${PY_TRIPLE}-install_only_st
 PY_URL="https://github.com/astral-sh/python-build-standalone/releases/download/${PYTHON_RELEASE}/${PY_ARCHIVE}"
 
 # --- Node ---
-if [[ ! -x node/bin/node && ! -f node/node.exe ]]; then
+# 按目标平台检查：mac 打包留下的 node/bin/node 不能让 win 打包跳过下载 node.exe
+node_ok() {
+  if [[ "$TARGET" == win-x64 ]]; then [[ -f node/node.exe ]]; else [[ -x node/bin/node ]]; fi
+}
+if ! node_ok; then
   rm -rf node "$NODE_DIST"
   if [[ "$NODE_URL" == *.zip ]]; then
     download "$NODE_URL" "${NODE_DIST}.zip"
@@ -157,8 +161,12 @@ install_node_packages() {
     exit 1
   fi
   mkdir -p "$DEST/node-packages"
+  local want_plat="$NPM_OS-$NPM_CPU"
   local need=1
-  if [[ -f "$DEST/node-packages/package.json" ]] &&
+  # sharp 是原生模块：上次装的平台和这次目标不一致必须重装，
+  # 否则 mac 打包后接着打 win，包里还是 darwin 的 .node（运行时 require 即崩）
+  if [[ -f "$DEST/node-packages/.platform" && "$(cat "$DEST/node-packages/.platform")" == "$want_plat" ]] &&
+     [[ -f "$DEST/node-packages/package.json" ]] &&
      cmp -s "$NODE_RUNTIME_PKG" "$DEST/node-packages/package.json" &&
      [[ -d "$DEST/node-packages/node_modules/pptxgenjs" ]] &&
      [[ -d "$DEST/node-packages/node_modules/react-dom" ]] &&
@@ -178,13 +186,17 @@ install_node_packages() {
     "$NODE_FOR_NPM" "$NPM_CLI" install --omit=dev --include=optional \
       --os="$NPM_OS" --cpu="$NPM_CPU"
   )
-  echo "node packages: pptxgenjs react-dom react-icons sharp"
+  echo "$want_plat" > "$DEST/node-packages/.platform"
+  echo "node packages: pptxgenjs react-dom react-icons sharp (platform=$want_plat)"
 }
 
 install_node_packages
 
 # --- Python ---
-if [[ ! -x python/bin/python3 && ! -f python/python.exe ]]; then
+python_ok() {
+  if [[ "$TARGET" == win-x64 ]]; then [[ -f python/python.exe ]]; else [[ -x python/bin/python3 ]]; fi
+}
+if ! python_ok; then
   rm -rf python
   download "$PY_URL" "$PY_ARCHIVE"
   tar -xzf "$PY_ARCHIVE"
@@ -228,18 +240,26 @@ PIP_PY="${BUNDLED_PY:-$HOST_PY}"
 
 # --- wheels (so a Windows first launch, or a cache miss, can pip without PyPI) ---
 if [[ -n "$PIP_PY" ]]; then
-  if compgen -G "$DEST/wheels/*.whl" >/dev/null 2>&1; then
-    echo "wheels already present in $DEST/wheels"
+  if compgen -G "$DEST/wheels/*.whl" >/dev/null 2>&1 &&
+     [[ -f "$DEST/wheels/.platform" && "$(cat "$DEST/wheels/.platform")" == "$PIP_PLAT" ]]; then
+    echo "wheels already present in $DEST/wheels (platform=$PIP_PLAT)"
   else
     echo "downloading wheels with $PIP_PY"
     "$PIP_PY" -m ensurepip --upgrade >/dev/null 2>&1 || true
     if [[ -n "$BUNDLED_PY" ]]; then
       "$PIP_PY" -m pip download -d "$DEST/wheels" "${PACKAGES[@]}" \
         || echo "wheel download failed (first launch will use the network)"
+      if compgen -G "$DEST/wheels/*.whl" >/dev/null 2>&1; then
+        echo "$PIP_PLAT" > "$DEST/wheels/.platform"
+      fi
     else
       "$PIP_PY" -m pip download -d "$DEST/wheels" --only-binary=:all: \
         --python-version 312 --platform "$PIP_PLAT" "${PACKAGES[@]}" \
         || echo "cross wheel download failed (first launch will use the network)"
+    fi
+    rm -f "$DEST/wheels/.platform"
+    if compgen -G "$DEST/wheels/*.whl" >/dev/null 2>&1; then
+      echo "$PIP_PLAT" > "$DEST/wheels/.platform"
     fi
   fi
 else

@@ -14,6 +14,8 @@ description: >-
 - 国家队：`fetch_market_team`
 - 全市场板块轮动：`fetch_market_sector`（不是个股归属）
 - 当天涨停股票、跌停股票名单：`fetch_market_limits`（名称和代码；不含 ST、北交所；不要编名字）
+- 全市场在攻、当天爆发、在出、在跌、值得看：`fetch_market_sector`（带资金、热度、近 2 日；没有「和我相关」）
+- 热门股票八个名单：`fetch_market_hot`（在攻龙头、大单入/出、加速入/出、V 型、连板入/出）
 - 好不好做 / 宽度情绪 / 涨跌停家数：`fetch_market_mood`（没有名单）
 - 日历：`fetch_market_cal`
 - 宏观：`fetch_market_macro`
