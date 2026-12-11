@@ -76,9 +76,9 @@ div.srow:hover{background:#F7F8FA}
 <nav aria-label="主导航" style="flex:0 0 64px;overflow:hidden;background:#EFEFEF;border-right:1px solid #E8E8E8;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0">
 <a class="nav-a" href="/market.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M5 16l4-5 4 3 6-7"></path></svg>工作台</a>
 <a class="nav-a" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>分析师</a>
-<a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>交易</a>
+<a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>复盘室</a>
 <a class="nav-a" href="/tasks.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>任务</a>
-<a class="nav-a" href="/dialog.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>问问</a>
+<a class="nav-a" href="/dialog.html?new=1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>新会话</a>
 <a class="nav-a" href="/settings.html" style="margin-top: auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>设置</a>
 </nav>
 
@@ -92,7 +92,11 @@ div.srow:hover{background:#F7F8FA}
 <aside id="notifAside" aria-label="通知" hidden style="flex: 0 0 320px; width: 320px; align-self: stretch; overflow-y: auto; background: #FFFFFF; border-left: 1px solid #DDE1E7; box-sizing: border-box; flex-direction: column; font-size: 13px"></aside>
 </div>
 
-<footer style="flex: none; height: 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; padding: 0 12px; border-top:1px solid #E8E8E8;background:#FAFAFA;font-size:12px;color:#9CA3AF; white-space: nowrap; overflow: hidden"><div style="display: flex; align-items: center; gap: 14px; min-width: 0; overflow: hidden"><span style="display: flex; align-items: center; gap: 6px"><span id="dot" style="width: 7px; height: 7px; border-radius: 50%; background: #A1A7B2"></span><span id="status">正在连接</span></span><span id="footSum" style="color: #8A919E"></span><span id="footIndexes" style="display: flex; gap: 14px"></span></div><span role="note" style="text-align: center">研究分析，不构成投资建议</span><div style="display: flex; align-items: center; justify-content: flex-end; gap: 18px; min-width: 0; overflow: hidden"><span>数据源：行情 · 资金流 · 公告</span><span>v0.1</span></div></footer>
+<footer style="position:relative;flex:none;height:26px;display:flex;align-items:center;justify-content:center;padding:0 12px;border-top:1px solid #E3E6EB;background:#FAFAFA;font-size:12px;color:#8A919E;white-space:nowrap">
+<div hidden><span id="dot"></span><span id="status"></span><span id="footSum"></span><span id="footIndexes"></span><span id="footTime"></span></div>
+<span role="note" >研究分析，不构成投资建议</span>
+<span style="position:absolute;right:12px;color:#5B6372">v0.1</span>
+</footer>
 </div>
 <div id="modal"></div>
 <script>
@@ -206,7 +210,7 @@ function renderTabs() {
 /* ---------- 今日扫描 ---------- */
 function emptyCard() {
   return '<div style="' + CARD + '"><div class="empty"><b style="font-size: 15px">还没有可统计的预测</b><span style="max-width: 520px; line-height: 1.7">这里只看持仓和想买。夜里任务跑完、或你在分析师页「重新分析」后会记一条方向。发出后要满 <b>5 个交易日</b>才第一次结算「对不对」。</span>' +
-    '<span style="display: flex; gap: 8px"><a href="/holdings.html" style="' + LINKBTN + '">去交易页</a><a href="/scan.html?demo=1" style="' + LINKBTN + '">看示例数据</a></span></div></div>';
+    '<span style="display: flex; gap: 8px"><a href="/holdings.html" style="' + LINKBTN + '">去复盘室</a><a href="/scan.html?demo=1" style="' + LINKBTN + '">看示例数据</a></span></div></div>';
 }
 const TCOL = 'grid-template-columns: minmax(120px, 1fr) 64px 96px 108px minmax(160px, 1.6fr) 72px 88px';
 const tierPill = (m) => m.held ? pl('#EAF0FD', '#1F3F8A', '持仓') : m.wish ? pl('#F1E9FB', '#5B3A8C', '想买') : '';
@@ -625,7 +629,7 @@ function renderDetail() {
   const sector = (d.sector && d.sector.name) ? '<div style="display:flex;flex-direction:column">' + detailHead('所在板块', '<span style="margin-left:auto;font-weight:700">' + esc(d.sector.name) + (d.sector.verdict ? ' · ' + esc(d.sector.verdict) : '') + '</span>') + '</div>' : '';
   const trades = (d.trades || []).length ? '<div style="display:flex;flex-direction:column">' + detailHead('买卖记录') + d.trades.slice(0, 8).map((t) => '<div style="display:grid;grid-template-columns:42px 36px 1fr;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid #F4F5F7;font-size:12px"><span class="mono" style="color:#5B6372">' + day5(t.date) + '</span><b>' + esc(t.label) + '</b><span class="mono">' + px(t.price) + ' × ' + t.qty + ' 股</span></div>').join('') + '</div>' : '';
   return '<div style="display:flex;flex-direction:column;gap:14px;padding:18px 20px">' + top + sdChartHTML(code) + tipBlock + wish + '<div style="display:flex;flex-direction:column;gap:10px">' + aiBtn + sector + '</div>' + mine + reason + trades +
-    '<a href="/holdings.html" class="mini" style="align-self:flex-start">在交易页打开 →</a></div>';
+    '<a href="/holdings.html" class="mini" style="align-self:flex-start">在复盘室打开 →</a></div>';
 }
 function renderAside() {
   const el = $('aside');
@@ -758,8 +762,8 @@ function openRules() {
 }
 function openScope() {
   $('modal').innerHTML = '<div class="modal" data-act="close"><div data-stop="1"><div style="display: flex; align-items: center"><b style="font-size: 16px">战绩看哪些票</b><button type="button" class="xbtn" data-act="close" style="margin-left: auto; font-size: 18px">×</button></div>' +
-    '<span>战绩只展示你的<b>持仓</b>和<b>想买</b>，自选不进入这里。在交易页记一笔或加想买后，夜间任务会出结论并记入跟踪。</span>' +
-    '<span style="display: flex; gap: 8px"><a href="/holdings.html" style="' + LINKBTN + '">去交易页</a></span></div></div>';
+    '<span>战绩只展示你的<b>持仓</b>和<b>想买</b>，自选不进入这里。在复盘室记一笔或加想买后，夜间任务会出结论并记入跟踪。</span>' +
+    '<span style="display: flex; gap: 8px"><a href="/holdings.html" style="' + LINKBTN + '">去复盘室</a></span></div></div>';
 }
 
 /* ---------- 通知（和设计稿一样的抽屉） ---------- */

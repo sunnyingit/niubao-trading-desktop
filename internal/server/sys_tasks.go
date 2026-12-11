@@ -106,7 +106,6 @@ func (s *Server) handleSysTasks(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"tasks": tasks, "deleted": deleted,
 		"categories": []map[string]string{
-			{"key": sched.CatScan, "label": "研判战绩"},
 			{"key": sched.CatMarket, "label": "行情"},
 			{"key": sched.CatNotify, "label": "通知"},
 			{"key": sched.CatWatch, "label": "盯盘"},

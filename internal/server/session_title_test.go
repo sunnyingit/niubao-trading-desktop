@@ -175,3 +175,18 @@ func TestSessionTitleStripsPreferAskAnalystWrap(t *testing.T) {
 		t.Fatalf("title = %q", got)
 	}
 }
+
+func TestSessionTitleStripsExplicitAnalystCue(t *testing.T) {
+	s := session.New("s1", session.Header{})
+	s.Append("user/message", session.Message{
+		Role: session.RoleUser,
+		Content: []session.ContentBlock{{Kind: session.BlockText, Text: "这个问题明确由 market 回答。请调用 ask_analyst：analyst=market，question=大盘复盘报告。本轮只请这一位；其正文已展示给用户，不要总结或复述，最多一句极短收束或只补「可以接着问」。"}},
+	}, session.WithSurfaceOp(session.AppendOp()))
+	got := sessionTitle(s)
+	if strings.Contains(got, "ask_analyst") || strings.Contains(got, "明确由") {
+		t.Fatalf("orchestration cue leaked into title: %q", got)
+	}
+	if got != "大盘复盘报告" {
+		t.Fatalf("title = %q, want the human question", got)
+	}
+}

@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="stock-api-base" content="http://127.0.0.1:8090">
 <title>定时任务</title>
-<link rel="stylesheet" href="/static/vendor/app.css?v=bull1">
+<link rel="stylesheet" href="/static/vendor/app.css?v=dark6">
+<script src="/static/theme.js"></script>
 <style>
 body{margin:0;background:#F1F2F4}
 a{color:inherit}
@@ -66,9 +67,9 @@ a.row:hover,div.row:hover{background:#F7F8FA}
 <nav aria-label="主导航" style="flex:0 0 64px;overflow:hidden;background:#F1F2F4;border-right:1px solid #E3E6EB;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0">
 <a class="nav-a" href="/market.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M5 16l4-5 4 3 6-7"></path></svg>工作台</a>
 <a class="nav-a" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>分析师</a>
-<a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>交易</a>
+<a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>复盘室</a>
 <a class="nav-a on" href="/tasks.html" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>任务</a>
-<a class="nav-a" href="/dialog.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>问问</a>
+<a class="nav-a" href="/dialog.html?new=1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>新会话</a>
 <a class="nav-a" href="/settings.html" style="margin-top: auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>设置</a>
 </nav>
 
@@ -81,7 +82,11 @@ a.row:hover,div.row:hover{background:#F7F8FA}
 <aside id="notifAside" aria-label="通知" hidden style="flex: 0 0 400px; width: 400px; align-self: stretch; overflow-y: auto; background: #FFFFFF; border-left: 1px solid #DDE1E7; box-sizing: border-box; flex-direction: column; font-size: 13px"></aside>
 </div>
 
-<footer style="flex: none; height: 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; padding: 0 12px; border-top:1px solid #E3E6EB;background:#FAFAFA;font-size:12px;color:#8A919E; white-space: nowrap; overflow: hidden"><div style="display: flex; align-items: center; gap: 14px; min-width: 0; overflow: hidden"><span style="display: flex; align-items: center; gap: 6px"><span id="dot" style="width: 7px; height: 7px; border-radius: 50%; background: #A1A7B2"></span><span id="status">正在连接</span></span><span id="footSum" style="color: #8A919E">任务在这台电脑的客户端里跑，结果放进通知</span><span id="footIndexes" style="display: flex; gap: 14px"></span></div><span role="note" style="text-align: center">研究分析，不构成投资建议</span><div style="display: flex; align-items: center; justify-content: flex-end; gap: 18px; min-width: 0; overflow: hidden"><span>数据源：行情 · 资金流 · 公告</span><span>v0.1</span></div></footer>
+<footer style="position:relative;flex:none;height:26px;display:flex;align-items:center;justify-content:center;padding:0 12px;border-top:1px solid #E3E6EB;background:#FAFAFA;font-size:12px;color:#8A919E;white-space:nowrap">
+<div hidden><span id="dot"></span><span id="status"></span><span id="footSum"></span><span id="footIndexes"></span><span id="footTime"></span></div>
+<span role="note" >研究分析，不构成投资建议</span>
+<span style="position:absolute;right:12px;color:#5B6372">v0.1</span>
+</footer>
 </div>
 <div id="modal"></div>
 <div class="run-ask" id="runAsk" hidden>
@@ -100,7 +105,7 @@ a.row:hover,div.row:hover{background:#F7F8FA}
 const MONO_F = "font-family:  ui-monospace, Menlo, monospace";
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
 const API = (new URLSearchParams(location.search).get('stockApi') || (document.querySelector('meta[name="stock-api-base"]') || {}).content || 'http://127.0.0.1:8090').replace(/\/$/, '');
-const SYS_TABS = [['mine', '我的'], ['scan', '研判战绩'], ['market', '行情'], ['notify', '通知'], ['watch', '盯盘']];
+const SYS_TABS = [['mine', '我的'], ['market', '行情'], ['notify', '通知'], ['watch', '盯盘']];
 const S = { tab: 'mine', up: null, data: {}, sys: {}, notif: false, nData: null, nTab: 'alert', cuCount: null,
   detail: null, detailRuns: null, detailJobs: {}, openRun: null, se: null, sectors: null, browseTimer: 0 };
 
@@ -550,7 +555,7 @@ function pollAfterRun() {
   pollTimer = setInterval(tick, 5000); setTimeout(tick, 1500);
 }
 async function reloadSys(force) {
-  const cats = ['scan', 'market', 'notify', 'watch'];
+  const cats = ['market', 'notify', 'watch'];
   await Promise.all(cats.map((c) => loadSys(c, force)));
 }
 async function refreshAll() {

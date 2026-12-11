@@ -7,5 +7,5 @@ package web
 
 import "embed"
 
-//go:embed static/index.html static/market.html static/market_new.html static/holdings.html static/scan.html static/tasks.html static/dailog.html static/space.html static/settings.html static/jot.js static/vendor
+//go:embed static/index.html static/market.html static/market_new.html static/holdings.html static/scan.html static/tasks.html static/dailog.html static/space.html static/settings.html static/jot.js static/theme.js static/plan-glance.js static/vendor
 var FS embed.FS

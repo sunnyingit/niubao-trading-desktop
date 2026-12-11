@@ -5,54 +5,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="stock-api-base" content="http://127.0.0.1:8090">
 <title>A 股市场</title>
-<link rel="stylesheet" href="/static/vendor/app.css?v=bull1">
+<link rel="stylesheet" href="/static/vendor/app.css?v=dark6">
+<script src="/static/theme.js"></script>
 <style>
-body{margin:0;background:#F1F2F4}
-.up{color:#B42318}.dn{color:#1E6B44}
-.nav-a{width:48px;min-height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#5B6372;text-decoration:none;font-size:12px;font-weight:500;letter-spacing:.02em;line-height:1.15;transition:color .15s ease,background .15s ease}
-.nav-a:hover{color:#14171F;background:rgba(0,0,0,.06)}
-.nav-a.on{color:#2457D6;background:#EAF0FD;font-weight:600}
+body{margin:0;background:var(--bg-muted)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.nav-a{width:48px;min-height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--text-3);text-decoration:none;font-size:12px;font-weight:500;letter-spacing:.02em;line-height:1.15;transition:color .15s ease,background .15s ease}
+.nav-a:hover{color:var(--text-1);background:rgba(0,0,0,.06)}
+.nav-a.on{color:var(--blue);background:var(--blue-bg);font-weight:600}
 .wb-greet{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0;max-width:100%;overflow:hidden}
-.wb-greet b{font-size:14px;letter-spacing:-0.01em;color:#14171F;font-weight:600;white-space:nowrap}
-.wb-greet span{font-size:12px;color:#8A919E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#marketFrame{flex:1 1 auto;width:100%;height:100%;min-height:0;border:0;background:#F7F8FA}
-.head-pill{height:28px;padding:0 12px;border:1px solid #DDE1E7;border-radius:999px;background:#fff;color:#3A4250;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.head-pill:hover{border-color:#14171F;color:#14171F}
+.wb-greet b{font-size:14px;letter-spacing:-0.01em;color:var(--text-1);font-weight:600;white-space:nowrap}
+.wb-greet span{font-size:12px;color:var(--text-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#marketFrame{flex:1 1 auto;width:100%;height:100%;min-height:0;border:0;background:var(--bg-subtle)}
+.page-load{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--bg-subtle);color:var(--text-3)}
+.page-load b{font-size:18px;font-weight:600;color:var(--text-2)}
+.head-pill{height:28px;padding:0 12px;border:1px solid var(--line-strong);border-radius:999px;background:var(--bg-card);color:var(--text-2);font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.head-pill:hover{border-color:var(--text-1);color:var(--text-1)}
 .head-pills{flex:none;display:flex;align-items:center;gap:8px}
+.drawer{flex:0 0 400px;width:400px;align-self:stretch;overflow:hidden;background:var(--bg-card);border-left:1px solid var(--line);box-sizing:border-box;display:none;flex-direction:column;font-size:13px}
+.drawer.open{display:flex}
 @media(prefers-reduced-motion:no-preference){body>div{animation:shellIn .18s ease-out}@keyframes shellIn{from{opacity:0}to{opacity:1}}}
+.ic-sun{display:none}
+html.dark .ic-sun{display:block}
+html.dark .ic-moon{display:none}
 </style>
 </head>
 <body>
-<div style="height:100vh;overflow:hidden;display:flex;flex-direction:column;background:#F1F2F4;font-family:'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;color:#14171F;font-size:13px;line-height:1.55">
-<header style="flex:none;display:flex;align-items:center;height:48px;background:#FAFAFA;border-bottom:1px solid #E3E6EB;gap:12px;min-width:0;overflow:hidden">
-<div style="flex:0 0 64px;border-right:1px solid #E3E6EB;height:48px;background:#FAFAFA" aria-hidden="true"></div>
+<div style="height:100vh;overflow:hidden;display:flex;flex-direction:column;background:var(--bg-muted);font-family:'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;color:var(--text-1);font-size:13px;line-height:1.55">
+<header style="flex:none;display:flex;align-items:center;height:48px;background:var(--bg-subtle);border-bottom:1px solid var(--line);gap:12px;min-width:0;overflow:hidden">
+<div style="flex:0 0 64px;border-right:1px solid var(--line);height:48px;background:var(--bg-subtle)" aria-hidden="true"></div>
 <div id="headGreet" class="wb-greet" style="flex:none;padding-left:4px;min-width:0"><b>市场</b><span>交易准备、情绪、资金和走势</span></div>
-<span id="headIndexes" style="flex:none;font-size:12px;color:#5B6372;white-space:nowrap">正在取指数…</span>
+<span id="headIndexes" style="flex:none;font-size:12px;color:var(--text-3);white-space:nowrap">正在取指数…</span>
 <span style="flex:1;min-width:8px"></span>
 <div class="head-pills">
+<button type="button" class="head-pill" id="themeBtn" title="浅色 / 深色" aria-label="切换浅色或深色主题"><svg class="ic-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><svg class="ic-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>深浅</button>
+<button type="button" class="head-pill" id="planGlanceBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-5"/><circle cx="12" cy="12" r="9"/></svg>明天计划</button>
 <button type="button" class="head-pill" id="tapeBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>走势</button>
 <button type="button" class="head-pill" id="guideBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>新手引导</button>
 <button type="button" class="head-pill" id="cardMgr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>卡片</button>
 </div>
-<span id="session" style="flex:none;display:flex;align-items:center;gap:6px;padding-right:16px;font-size:13px;color:#5B6372;white-space:nowrap"></span>
+<span id="session" style="flex:none;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-3);white-space:nowrap"></span>
+<button type="button" id="bell" aria-label="通知" title="通知" style="flex:none;position:relative;width:32px;height:32px;margin-right:12px;border:none;border-radius:8px;background:transparent;color:var(--text-2);cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg><span id="bellDot" hidden style="position:absolute;top:2px;right:1px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--up);color:var(--ink-inverse);font-size:10px;font-weight:600;line-height:16px;text-align:center"></span></button>
 </header>
 <div style="flex:1 1 auto;display:flex;flex-wrap:nowrap;align-items:stretch;min-width:0;min-height:0;overflow:hidden">
-<nav aria-label="主导航" style="flex:0 0 64px;overflow:hidden;background:#F1F2F4;border-right:1px solid #E3E6EB;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 14px">
+<nav aria-label="主导航" style="flex:0 0 64px;overflow:hidden;background:var(--bg-muted);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 14px">
 <a class="nav-a on" href="/market.html" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M5 16l4-5 4 3 6-7"></path></svg>工作台</a>
 <a class="nav-a" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>分析师</a>
-<a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>交易</a>
+<a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>复盘室</a>
 <a class="nav-a" href="/tasks.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>任务</a>
-<a class="nav-a" href="/dialog.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>问问</a>
+<a class="nav-a" href="/dialog.html?new=1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>新会话</a>
 <a class="nav-a" href="/settings.html" style="margin-top:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>设置</a>
 </nav>
-<main style="flex:1 1 auto;min-width:0;min-height:0;display:flex;overflow:hidden">
-<iframe id="marketFrame" title="市场" src="about:blank"></iframe>
+<main style="position:relative;flex:1 1 auto;min-width:0;min-height:0;display:flex;overflow:hidden">
+<div id="marketLoad" class="page-load" role="status"><div class="bull-run" aria-hidden="true"><span class="bl-line"></span><span class="bl-line i2"></span><span class="bl-line i3"></span><img class="bl-anim" src="/static/vendor/bull-run.webp" alt=""><img class="bl-static" src="/static/vendor/bull-run-static.png" alt=""></div><div class="bl-ground" aria-hidden="true"></div><b>牛在狂奔加载中<span class="bl-dots"><i>·</i><i>·</i><i>·</i></span></b></div>
+<iframe id="marketFrame" title="市场" src="about:blank" allow="fullscreen" allowfullscreen></iframe>
 </main>
+<aside id="notifDrawer" class="drawer" aria-label="通知">
+<div style="display:flex;align-items:center;gap:12px;padding:14px 12px 0 20px"><span style="font-size:16px;font-weight:700">通知</span><button type="button" id="notifReadAll" style="margin-left:auto;font-size:12px;color:var(--blue);border:none;background:transparent;cursor:pointer">全部已读</button><button type="button" id="notifClose" aria-label="关闭" style="width:28px;height:28px;border:none;border-radius:8px;background:transparent;color:var(--text-3);font:inherit;font-size:18px;cursor:pointer">×</button></div>
+<div id="notifTabs" style="display:flex;padding:0 10px;border-bottom:1px solid var(--line)"></div>
+<div id="notifBody" style="flex:1;overflow-y:auto"></div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:auto;padding:12px 20px;border-top:1px solid var(--line);background:var(--bg-subtle);font-size:12px;color:var(--text-3)"><span>系统通知 · 仅交易时间提醒</span><a href="/settings.html" style="margin-left:auto;color:var(--blue);text-decoration:none">通知设置</a></div>
+</aside>
 </div>
-<footer style="flex:none;height:26px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:18px;padding:0 12px;border-top:1px solid #E3E6EB;background:#FAFAFA;font-size:12px;color:#8A919E;white-space:nowrap;overflow:hidden">
-<div style="display:flex;align-items:center;gap:14px;min-width:0;overflow:hidden"><span style="display:flex;align-items:center;gap:6px"><span id="dot" style="width:7px;height:7px;border-radius:50%;background:#A1A7B2"></span><span id="status">正在连接</span></span><span id="footTime" style="color:#8A919E"></span><span id="footIndexes" style="display:flex;gap:14px"></span></div>
-<span role="note" style="text-align:center">研究分析，不构成投资建议</span>
-<div style="display:flex;align-items:center;justify-content:flex-end;gap:18px;min-width:0;overflow:hidden"><span>数据源：行情 · 资金流 · 公告</span><span>v0.1</span></div>
+<footer style="position:relative;flex:none;height:26px;display:flex;align-items:center;justify-content:center;padding:0 12px;border-top:1px solid var(--line);background:var(--bg-subtle);font-size:12px;color:var(--text-4);white-space:nowrap">
+<div hidden><span id="dot"></span><span id="status"></span><span id="footTime"></span><span id="footIndexes"></span></div>
+<span role="note" >研究分析，不构成投资建议</span>
+<span style="position:absolute;right:12px;color:var(--text-3)">v0.1</span>
 </footer>
 </div>
 <script>
@@ -81,6 +99,8 @@ function flushOpen() {
   tellMarket(act);
 }
 frame.addEventListener('load', () => {
+  const load = document.getElementById('marketLoad');
+  if (load) load.remove();
   setTimeout(pushBook, 200);
   setTimeout(flushOpen, 400);
 });
@@ -104,6 +124,7 @@ window.addEventListener('message', async (e) => {
   }
   if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'wish-done', ts_code: msg.ts_code, ok: ok, error: error }, API);
 });
+document.getElementById('themeBtn').addEventListener('click', () => window.nbTheme && window.nbTheme.toggle());
 document.getElementById('tapeBtn').addEventListener('click', () => tellMarket('tape'));
 document.getElementById('guideBtn').addEventListener('click', () => tellMarket('guide'));
 document.getElementById('cardMgr').addEventListener('click', () => tellMarket('cards'));
@@ -128,22 +149,127 @@ async function paintChrome() {
     document.getElementById('headGreet').innerHTML = '<b>' + esc(hi + (day ? '，今天是 ' + day : '') + (wd ? ' 周' + wd : '')) + '</b><span>交易准备、情绪、资金和走势</span>';
     const rows = s.indexes || [];
     const head = ['上证指数', '创业板指'].map((name) => rows.find((r) => r.name === name)).filter(Boolean);
-    document.getElementById('headIndexes').innerHTML = head.map((r) => esc(String(r.name).replace('指数', '').replace('指', '')) + ' <b class="' + cls(r.pct) + '">' + Number(r.close).toFixed(2) + ' ' + num(r.pct) + '%</b>').join('<span style="color:#C9CED6;margin:0 8px">·</span>');
+    document.getElementById('headIndexes').innerHTML = head.map((r) => esc(String(r.name).replace('指数', '').replace('指', '')) + ' <b class="' + cls(r.pct) + '">' + Number(r.close).toFixed(2) + ' ' + num(r.pct) + '%</b>').join('<span style="color:var(--text-5);margin:0 8px">·</span>');
     const phase = s.phase_label || '';
     const clock = (s.generated_at || '').slice(11, 16);
     document.getElementById('session').textContent = [phase, clock].filter(Boolean).join(' · ');
     const tb = s.time_basis || {}, dates = s.dates || {};
-    document.getElementById('footTime').innerHTML = '时间基准　行情 <b style="color:#5B6372">' + esc(dayLabel(tb.quotes || dates.quote)) + '</b>　资金 <b style="color:#5B6372">' + esc(dayLabel(tb.funds || dates.money)) + '</b>　宏观 <b style="color:#5B6372">' + esc(tb.macro || dates.macro || '—') + '</b>';
+    document.getElementById('footTime').innerHTML = '时间基准　行情 <b style="color:var(--text-3)">' + esc(dayLabel(tb.quotes || dates.quote)) + '</b>　资金 <b style="color:var(--text-3)">' + esc(dayLabel(tb.funds || dates.money)) + '</b>　宏观 <b style="color:var(--text-3)">' + esc(tb.macro || dates.macro || '—') + '</b>';
     document.getElementById('footIndexes').innerHTML = rows.map((r) => '<span>' + esc(r.name) + ' <span class="' + cls(r.pct) + '">' + Number(r.close).toFixed(2) + ' ' + num(r.pct) + '%</span></span>').join('');
     document.getElementById('status').textContent = '数据时间 ' + (s.generated_at || '') + (phase ? ' · ' + phase : '');
-    document.getElementById('dot').style.background = s.phase === 'live' ? '#1E6B44' : '#A1A7B2';
+    document.getElementById('dot').style.background = s.phase === 'live' ? 'var(--dn)' : 'var(--text-4)';
   } catch (err) {
     document.getElementById('headIndexes').textContent = '指数暂时取不到';
     document.getElementById('status').textContent = '顶栏指数没取到';
   }
 }
 paintChrome();
+
+const notif = { open: false, tab: 'alert', items: [], unread: 0 };
+function hhmm(ts) {
+  const d = ts ? new Date(ts) : new Date();
+  if (Number.isNaN(d.getTime())) return '';
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function isSystemNotif(n) {
+  return /^(task\.|digest\.)/i.test(String(n.type || n.kind || ''));
+}
+function updateBell() {
+  const dot = document.getElementById('bellDot');
+  const n = notif.unread || 0;
+  dot.hidden = !n;
+  dot.textContent = n > 99 ? '99+' : String(n || '');
+  document.getElementById('bell').style.background = notif.open ? 'var(--blue-bg)' : 'transparent';
+  document.getElementById('notifDrawer').classList.toggle('open', notif.open);
+}
+function renderNotif() {
+  const tabs = [['alert', '提醒'], ['change', '判断']];
+  if (notif.tab !== 'alert' && notif.tab !== 'change') notif.tab = 'alert';
+  document.getElementById('notifTabs').innerHTML = tabs.map(([k, lab]) =>
+    '<button type="button" data-ntab="' + k + '" style="padding:0 10px;height:36px;border:none;background:transparent;font:inherit;font-size:13px;cursor:pointer;' +
+    (notif.tab === k ? 'color:var(--blue);font-weight:600;box-shadow:inset 0 -2px 0 var(--blue)' : 'color:var(--text-3)') + '">' + lab + '</button>'
+  ).join('');
+  const items = notif.items.filter((n) => {
+    if (isSystemNotif(n)) return false;
+    const t = String(n.type || n.kind || '');
+    if (notif.tab === 'alert') return /alert|price|remind|calendar|upcoming|ann|move|custom\.(hit|scan_result)|quality\.redline/i.test(t);
+    return /change|judgment|verdict|market\.brief|custom\.analysis/i.test(t);
+  });
+  const body = document.getElementById('notifBody');
+  if (!items.length) {
+    body.innerHTML = '<div style="padding:28px 20px;color:var(--text-3)">' + (notif.tab === 'alert' ? '近两周没有涉及自选的事件。' : '现在没有通知。到价、AI 改判、披露和解禁这些事会出现在这里。') + '</div>';
+    return;
+  }
+  body.innerHTML = items.map((n) => {
+    const unread = !(n.read || n.is_read);
+    const sid = (n.payload && n.payload.session_id) || '';
+    return '<button type="button" data-nopen="1" data-session="' + esc(sid) + '" style="display:grid;grid-template-columns:6px 28px minmax(0,1fr) auto;align-items:start;gap:10px;width:100%;padding:10px 16px;border:none;background:transparent;text-align:left;font:inherit;color:var(--text-1);cursor:pointer">' +
+      '<span style="width:6px;height:6px;border-radius:50%;background:' + (unread ? 'var(--up)' : 'transparent') + ';margin-top:7px"></span>' +
+      '<span style="width:28px;height:28px;border-radius:8px;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;font-size:13px">✓</span>' +
+      '<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:11px;color:var(--text-4)">' + esc(n.category || n.type || '通知') + '</span>' +
+      '<span style="font-weight:600">' + esc(n.title || n.summary || '未命名') + '</span>' +
+      '<span style="font-size:12px;color:var(--text-3)">' + esc(n.body || n.detail || n.message || '') + '</span></span>' +
+      '<span style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;color:var(--text-4)">' + esc(n.time || hhmm(n.created_at || n.ts)) + '</span>' +
+      '<span data-ndel="' + esc(n.notif_id || n.id || '') + '" title="看过了，删掉这条" style="height:24px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg-card);color:var(--text-2);font:inherit;font-size:12px;cursor:pointer;display:inline-flex;align-items:center">看过</span></span></button>';
+  }).join('');
+}
+async function loadNotif() {
+  try {
+    const res = await fetch('/notify/inbox');
+    const data = await res.json().catch(() => ({}));
+    notif.items = Array.isArray(data.items) ? data.items.filter((n) => !isSystemNotif(n)) : [];
+    notif.unread = notif.items.filter((n) => !(n.read || n.is_read)).length;
+  } catch (e) {
+    notif.items = [];
+    notif.unread = 0;
+  }
+  renderNotif();
+  updateBell();
+}
+document.getElementById('bell').addEventListener('click', () => {
+  notif.open = !notif.open;
+  updateBell();
+  if (notif.open) loadNotif();
+});
+document.getElementById('notifClose').addEventListener('click', () => { notif.open = false; updateBell(); });
+document.getElementById('notifTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ntab]');
+  if (!b) return;
+  notif.tab = b.dataset.ntab;
+  renderNotif();
+});
+document.getElementById('notifBody').addEventListener('click', async (e) => {
+  const del = e.target.closest('[data-ndel]');
+  const row = e.target.closest('[data-nopen]');
+  if (row && !del) {
+    const sid = row.dataset.session;
+    if (sid) location.href = '/dialog.html?session=' + encodeURIComponent(sid);
+    return;
+  }
+  if (!del) return;
+  const id = del.dataset.ndel;
+  if (!id) return;
+  try {
+    await fetch('/notify/inbox/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [id] }) });
+    notif.items = notif.items.filter((n) => (n.notif_id || n.id) !== id);
+    notif.unread = notif.items.filter((n) => !(n.read || n.is_read)).length;
+    renderNotif();
+    updateBell();
+  } catch (err) {}
+});
+document.getElementById('notifReadAll').addEventListener('click', async () => {
+  try { await fetch('/notify/inbox/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ all: true }) }); } catch (e) {}
+  notif.items = [];
+  notif.unread = 0;
+  renderNotif();
+  updateBell();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && notif.open) { notif.open = false; updateBell(); }
+});
+loadNotif();
 </script>
+<script src="/static/plan-glance.js"></script>
 <script src="/static/jot.js"></script>
 </body>
 </html>

@@ -23,7 +23,7 @@ func TestUIPages(t *testing.T) {
 		{"/space.html", "资料都在这儿，我来帮你。"},
 		{"/settings.html", "运行日志"},
 		{"/market.html", "A 股市场"},
-		{"/holdings.html", "<title>交易</title>"},
+		{"/holdings.html", "<title>复盘室</title>"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.path, func(t *testing.T) {
@@ -112,6 +112,24 @@ func TestVendoredStaticAssets(t *testing.T) {
 		}
 		if ct := res.Header.Get("Content-Type"); ct != "image/png" {
 			t.Fatalf("Content-Type = %q", ct)
+		}
+	})
+
+	t.Run("plan glance script", func(t *testing.T) {
+		res, err := http.Get(srv.URL + "/static/plan-glance.js")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("status = %d", res.StatusCode)
+		}
+		if ct := res.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/javascript") {
+			t.Fatalf("Content-Type = %q", ct)
+		}
+		body, _ := io.ReadAll(res.Body)
+		if !strings.Contains(string(body), "openPlanGlance") {
+			t.Fatal("plan-glance.js missing openPlanGlance")
 		}
 	})
 

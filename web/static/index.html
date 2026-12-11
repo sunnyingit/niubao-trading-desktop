@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="stock-api-base" content="http://127.0.0.1:8090">
 <title>AI 分析师</title>
-<link rel="stylesheet" href="/static/vendor/app.css?v=bull1">
+<link rel="stylesheet" href="/static/vendor/app.css?v=dark6">
+<script src="/static/theme.js"></script>
 <style>
 body{margin:0;background:#ffffff}
 a{color:inherit}
@@ -61,9 +62,10 @@ a{color:inherit}
 header .cta{height:26px;padding:0 8px;font-size:11px}
 .cta:hover{background:#2457D6;border-color:#2457D6;color:#FFFFFF}
 .cta:disabled{opacity:.55;cursor:default}
-.head-pill{height:28px;padding:0 12px;border:1px solid #DDE1E7;border-radius:999px;background:#fff;color:#3A4250;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;text-decoration:none;box-sizing:border-box}
-.head-pill:hover{border-color:#14171F;color:#14171F}
-.head-pill:disabled{opacity:.55;cursor:default}
+.head-pill,.head-pill *{cursor:pointer !important}
+.head-pill{height:28px;padding:0 10px;border:1px solid #E6E8ED;border-radius:8px;background:#fff;color:#3A4250;font:inherit;font-size:12px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;text-decoration:none;box-sizing:border-box}
+.head-pill:hover{border-color:#14171F;color:#14171F;background:#F7F8FA}
+.head-pill:disabled,.head-pill:disabled *{opacity:.55;cursor:default !important}
 a.head-pill{color:#3A4250}
 .head-pills{flex:none;display:flex;align-items:center;gap:8px}
 #tapeLayer{position:fixed;inset:0;z-index:80;background:#11182755}
@@ -212,9 +214,9 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
 <nav aria-label="主导航" style="flex:0 0 64px;overflow:hidden;background:#F1F2F4;border-right:1px solid #E3E6EB;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0">
 <a class="nav-a" href="/market.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M5 16l4-5 4 3 6-7"></path></svg>工作台</a>
 <a class="nav-a on" href="/" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>分析师</a>
-<a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>交易</a>
+<a class="nav-a" href="/holdings.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M8 7V5h8v2"></path></svg>复盘室</a>
 <a class="nav-a" href="/tasks.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>任务</a>
-<a class="nav-a" href="/dialog.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>问问</a>
+<a class="nav-a" href="/dialog.html?new=1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>新会话</a>
 <a class="nav-a" href="/settings.html" style="margin-top:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>设置</a>
 </nav>
 
@@ -273,7 +275,11 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
 </sc-if>
 </div>
 
-<footer style="flex: none; height: 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; padding: 0 12px; border-top:1px solid #E3E6EB;background:#FAFAFA;font-size:12px;color:#8A919E; white-space: nowrap; overflow: hidden"><div style="display: flex; align-items: center; gap: 18px; min-width: 0; overflow: hidden"><span style="display: flex; align-items: center; gap: 6px"><span id="dot" style="width: 7px; height: 7px; border-radius: 50%; background: #A1A7B2"></span><span id="status">正在连接</span></span><span id="footIndexes" style="display: flex; gap: 18px"></span></div><span role="note" style="text-align: center">研究分析，不构成投资建议</span><div style="display: flex; align-items: center; justify-content: flex-end; gap: 18px; min-width: 0; overflow: hidden"><span>数据源：行情 · 资金流 · 公告</span><span>v0.1</span></div></footer>
+<footer style="position:relative;flex:none;height:26px;display:flex;align-items:center;justify-content:center;padding:0 12px;border-top:1px solid #E3E6EB;background:#FAFAFA;font-size:12px;color:#8A919E;white-space:nowrap">
+<div hidden><span id="dot"></span><span id="status"></span><span id="footSum"></span><span id="footIndexes"></span><span id="footTime"></span></div>
+<span role="note" >研究分析，不构成投资建议</span>
+<span style="position:absolute;right:12px;color:#5B6372">v0.1</span>
+</footer>
 <sc-if data-if="srchOpen">
 <button type="button" aria-label="关闭" data-click="closeSearch" style="position: fixed; inset: 0; z-index: 20; border: none; padding: 0; background: rgba(20, 23, 31, 0.22); cursor: default"></button>
 <div role="dialog" aria-label="搜索股票" style="position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 21; width: 640px; max-width: calc(100% - 32px); background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; overflow: hidden; box-shadow: 0 16px 40px rgba(20, 23, 31, 0.14), 0 2px 8px rgba(20, 23, 31, 0.04)">
@@ -3733,7 +3739,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
     if ((plan && plan.held) || w.status === 'held') return pill('已持有');
     if ((plan && plan.wish) || w.status === 'done') return pill('已在想买', '#5B3A8C');
     if (w.status === 'adding' || w.status === 'loading') return '<button type="button" class="head-pill" disabled>' + (w.status === 'loading' ? '…' : '加入中…') + '</button>';
-    return '<button type="button" class="head-pill" data-click="addWish" title="把这只票写进交易页的想买列表">' + HEAD_ICO.plus + '加入想买</button>';
+    return '<button type="button" class="head-pill" data-click="addWish" title="把这只票写进复盘室的想买列表">' + HEAD_ICO.plus + '加入想买</button>';
   }
   function loadWishStatus(code, force) {
     if (!code) return;
@@ -3792,7 +3798,7 @@ button[data-ask-send][disabled]{opacity:.55;cursor:progress}
       if (!res.ok) throw new Error(j.error || '加入失败（' + res.status + '）');
       wishCache[code] = { status: 'done', checked: true };
       if (planCache[code] && planCache[code].plan) planCache[code].plan.wish = true;
-      toast('已加入想买', { label: '去交易页', run: () => { location.href = '/holdings.html'; } });
+      toast('已加入想买', { label: '去复盘室', run: () => { location.href = '/holdings.html'; } });
       renderHead(); renderConcl();
     }).catch((err) => {
       const msg = err.message || '加入想买失败';

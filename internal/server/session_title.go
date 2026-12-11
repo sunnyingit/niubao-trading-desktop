@@ -43,8 +43,9 @@ var skillWrapRe = regexp.MustCompile(`(?s)^请先调用 load_skill 工具，参�
 var askAnalystWrapRe = regexp.MustCompile(`(?is)^请(?:调用|优先调用)\s*ask_analyst\s*[：:]\s*analyst=\w+[\s\S]*?(?:question\s*=|回答\s*[：:])\s*([\s\S]+)$`)
 
 var (
-	ctxBracketPrefixRe = regexp.MustCompile(`^【(?:带上|上下文)：[^】]*】\s*`)
-	askAnalystTailRe   = regexp.MustCompile(`。本轮只请这一位[\s\S]*$`)
+	ctxBracketPrefixRe      = regexp.MustCompile(`^【(?:带上|上下文)：[^】]*】\s*`)
+	askAnalystTailRe        = regexp.MustCompile(`。本轮只请这一位[\s\S]*$`)
+	explicitAnalystPrefixRe = regexp.MustCompile(`(?i)^这个问题明确由\s*\w+\s*回答[。.]?\s*`)
 )
 
 func sessionTitle(sess *session.Session) string {
@@ -103,6 +104,7 @@ func humanSessionTitleText(text string) string {
 	t := strings.TrimSpace(text)
 	t = stripSkillWrap(t)
 	t = ctxBracketPrefixRe.ReplaceAllString(t, "")
+	t = explicitAnalystPrefixRe.ReplaceAllString(t, "")
 	t = strings.TrimSpace(t)
 	if m := askAnalystWrapRe.FindStringSubmatch(t); len(m) == 2 {
 		t = strings.TrimSpace(m[1])

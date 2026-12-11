@@ -82,3 +82,256 @@ html { font-variant-numeric: tabular-nums; }
   .bull-run .bl-static{display:block}
   .bl-line,.bl-ground{display:none}
 }
+
+/* ---- 主题：浅/暗双套变量（html.dark 切换；切换器在 theme.js）----
+   替换脚本把页面里白名单色值换成了 var(--token)；SVG 属性色不支持 var()，
+   由下方按属性选择器的兜底规则覆盖。color-scheme 让滚动条/表单控件原生跟随。 */
+:root{color-scheme:light}
+html.dark{color-scheme:dark}
+html.dark{
+  --bg-page:#141519; --bg-card:#1C1F26; --bg-subtle:#22252D; --bg-muted:#191C22;
+  --line:#333845; --line-strong:#4A5262; --line-faint:#333A47;
+  --text-1:#E8EAF0; --text-2:#D5DBE4; --text-3:#C5CCD6; --text-4:#B7C0CC; --text-5:#96A0B0;
+  --blue:#6D92EA; --blue-bg:rgba(109,146,234,.16);
+  --up:#E56055; --up-bg:rgba(229,96,85,.15);
+  --dn:#3FA37A; --dn-bg:rgba(63,163,122,.15);
+  --warn:#D69A3F; --warn-bg:rgba(214,154,63,.15);
+  --brand:#FF6A54;
+  --pill-bg:#E8EAF0; --pill-fg:#14171F; --panel-deep:#2A3140;
+  --ink-inverse:#FFFFFF;
+}
+/* 加载遮罩与 tooltip 在暗色下用暗底 */
+html.dark .card-veil{background:rgba(16,17,22,.6)}
+
+/* 暗色下补充语义（浅色沿用 :root 旧值）：文字色阶与品牌红 */
+:root{
+  --text-1:#14171F; --text-2:#3A4250; --text-3:#5B6372; --text-4:#8A919E; --text-5:#C9CED6;
+  --bg-page:#EDF0F4; --bg-card:#FFFFFF; --bg-subtle:#F7F8FA; --bg-muted:#F1F2F4;
+  --line-faint:#EEF1F6; --brand:#E94343; --ink-inverse:#FFFFFF; --pill-bg:#14171F; --pill-fg:#FFFFFF; --panel-deep:#202633;
+}
+/* SVG 属性色兜底：fill/stroke 属性值吃不到 var()，按字面值选择器在暗色下改写 */
+html.dark svg [stroke="#8a919e"], html.dark svg [stroke="#8A919E"],
+html.dark svg [fill="#8a919e"], html.dark svg [fill="#8A919E"]{stroke:var(--text-4);fill:var(--text-4)}
+html.dark svg [stroke="#a1a7b2"], html.dark svg [stroke="#A1A7B2"]{stroke:var(--text-4)}
+html.dark svg [stroke="#5b6372"], html.dark svg [stroke="#5B6372"]{stroke:var(--text-3)}
+html.dark svg [stroke="#14171f"], html.dark svg [stroke="#14171F"]{stroke:var(--text-1)}
+html.dark svg [stroke="#e3e6ec"], html.dark svg [stroke="#E3E6EC"],
+html.dark svg [stroke="#e3e6eb"], html.dark svg [stroke="#E3E6EB"]{stroke:var(--line)}
+html.dark svg [stroke="#ffffff"], html.dark svg [stroke="#fff"], html.dark svg [stroke="#FFFFFF"]{stroke:var(--bg-card)}
+html.dark svg [fill="#ffffff"], html.dark svg [fill="#fff"], html.dark svg [fill="#FFFFFF"]{fill:var(--bg-card)}
+
+/* 壳页面大量颜色写在标签上。暗色用 !important 盖过这些浅色，涨跌和强调色换成暗色能看清的一对。 */
+html.dark body,
+html.dark header,
+html.dark footer{background:var(--bg-subtle) !important;color:var(--text-1);border-color:var(--line) !important}
+html.dark nav{background:var(--bg-muted) !important;border-color:var(--line) !important}
+html.dark main,
+html.dark #chatPane,
+html.dark #scroll{background:var(--bg-page) !important;color:var(--text-1)}
+html.dark aside,
+html.dark #askDock,
+html.dark .ask-card,
+html.dark .msg-card,
+html.dark .drawer{background:var(--bg-card) !important;color:var(--text-1);border-color:var(--line) !important}
+html.dark .nav-a{color:var(--text-3)}
+html.dark .nav-a:hover{color:var(--text-1) !important;background:rgba(255,255,255,.06) !important}
+html.dark .nav-a.on{color:var(--blue) !important;background:var(--blue-bg) !important}
+html.dark .mini,
+html.dark .row-act,
+html.dark .seg,
+html.dark .seg button{background:var(--bg-card) !important;color:var(--text-2) !important;border-color:var(--line-strong) !important}
+html.dark .head-pill{background:#2C333E !important;color:var(--text-1) !important;border:1px solid #9AA3B2 !important}
+html.dark .mini:hover,
+html.dark .row-act:hover,
+html.dark .seg button:hover{border-color:var(--text-2) !important;color:var(--text-1) !important;background:var(--bg-muted) !important}
+html.dark .head-pill:hover{border-color:#E8EAF0 !important;color:var(--text-1) !important;background:#38404C !important}
+html.dark .wl{color:var(--text-1)}
+html.dark .wl:hover{background:var(--bg-muted)}
+html.dark .wl[aria-current="true"]{background:var(--blue-bg);box-shadow:inset 3px 0 0 var(--blue)}
+html.dark .wl[aria-current="true"]>span:first-child{color:var(--text-1)}
+html.dark .wl .sub,
+html.dark .sub{color:var(--text-4)}
+html.dark input,
+html.dark textarea,
+html.dark select{background:var(--bg-card);color:var(--text-1);border-color:var(--line-strong)}
+html.dark input::placeholder,
+html.dark textarea::placeholder{color:var(--text-4)}
+html.dark [style*="background:#FFFFFF" i],
+html.dark [style*="background: #FFFFFF" i],
+html.dark [style*="background:#fff" i],
+html.dark [style*="background: #fff" i]{background-color:var(--bg-card) !important}
+html.dark [style*="background:#FAFAFA" i],
+html.dark [style*="background: #FAFAFA" i],
+html.dark [style*="background:#F7F8FA" i],
+html.dark [style*="background: #F7F8FA" i]{background-color:var(--bg-subtle) !important}
+html.dark [style*="background:#F1F2F4" i],
+html.dark [style*="background: #F1F2F4" i],
+html.dark [style*="background:#F4F5F7" i],
+html.dark [style*="background:#EEF0F3" i],
+html.dark [style*="background:#EDF0F4" i]{background-color:var(--bg-muted) !important}
+html.dark [style*="#EAF0FD" i]{background-color:var(--blue-bg) !important}
+html.dark [style*="#FDF0EF" i]{background-color:var(--up-bg) !important}
+html.dark [style*="#EDF7F1" i]{background-color:var(--dn-bg) !important}
+html.dark [style*="#FFF1D6" i],
+html.dark [style*="#FFF7E8" i]{background-color:var(--warn-bg) !important}
+html.dark [style*="color:#14171F" i],
+html.dark [style*="color: #14171F" i]{color:var(--text-1) !important}
+html.dark [style*="color:#3A4250" i],
+html.dark [style*="color: #3A4250" i]{color:var(--text-2) !important}
+html.dark [style*="color:#5B6372" i],
+html.dark [style*="color: #5B6372" i]{color:var(--text-3) !important}
+html.dark [style*="color:#8A919E" i],
+html.dark [style*="color: #8A919E" i],
+html.dark [style*="color:#A1A7B2" i]{color:var(--text-4) !important}
+html.dark [style*="color:#2457D6" i],
+html.dark [style*="color: #2457D6" i],
+html.dark [style*="color:#1F3F8A" i]{color:var(--blue) !important}
+html.dark [style*="color:#B42318" i],
+html.dark [style*="color: #B42318" i]{color:var(--up) !important}
+html.dark [style*="color:#1E6B44" i],
+html.dark [style*="color: #1E6B44" i],
+html.dark [style*="color:#2E8B57" i]{color:var(--dn) !important}
+html.dark [style*="color:#7A4A00" i]{color:var(--warn) !important}
+html.dark [style*="#E3E6EB" i],
+html.dark [style*="#DDE1E7" i],
+html.dark [style*="#E6E8ED" i],
+html.dark [style*="#F1F2F4" i]{border-color:var(--line) !important}
+html.dark [style*="background:#14171F" i],
+html.dark [style*="background: #14171F" i]{background-color:var(--pill-bg) !important;color:var(--pill-fg) !important}
+html.dark [style*="background:#F2F2F2" i],
+html.dark [style*="background:#EEF0F3" i],
+html.dark [style*="background:#E8E8E8" i],
+html.dark [style*="background:#F5F5F5" i]{background-color:var(--bg-subtle) !important}
+html.dark [style*="color:#6B7280" i],
+html.dark [style*="color:#4A5260" i],
+html.dark [style*="color:#667085" i],
+html.dark [style*="color:#67738A" i]{color:var(--text-2) !important}
+
+/* 样式表里写死的白底和深色字。暗色下一起换，避免浅字落在白卡片上、深字落在暗底上。 */
+html.dark .card,
+html.dark .ask-box,
+html.dark .ask-pop,
+html.dark .facts-pop,
+html.dark .slash-menu,
+html.dark .ask-modal-card,
+html.dark .run-ask-card,
+html.dark .modal>div,
+html.dark #tagEdit,
+html.dark #wlMenu,
+html.dark .msg-card,
+html.dark .tools-body{
+  background:var(--bg-card) !important;
+  color:var(--text-1);
+  border-color:var(--line) !important}
+html.dark .lbl,
+html.dark .check,
+html.dark .sess,
+html.dark .wb-greet b,
+html.dark .ask-modal-title,
+html.dark .run-ask-title,
+html.dark .run-ask-body,
+html.dark .ask-input,
+html.dark .wlm-it,
+html.dark #tagEdit h3,
+html.dark #tagEdit input,
+html.dark .drow,
+html.dark .slash-item .lab{color:var(--text-1) !important}
+html.dark .hint,
+html.dark .empty,
+html.dark .grp,
+html.dark .sess-sub,
+html.dark .ask-modal-body,
+html.dark .run-ask-kicker,
+html.dark .run-ask-note,
+html.dark .ask-pop-head,
+html.dark .facts>summary,
+html.dark .tools>summary,
+html.dark .tools-body,
+html.dark .wlm-hint,
+html.dark .tag-hint,
+html.dark .dtab,
+html.dark .drow .tg,
+html.dark .skeleton,
+html.dark .wl .sub,
+html.dark .sub{color:var(--text-3) !important}
+html.dark .up,
+html.dark .wl .up,
+html.dark .chg.up,
+html.dark .wlm-it.danger{color:var(--up) !important}
+html.dark .dn,
+html.dark .wl .dn,
+html.dark .chg.dn{color:var(--dn) !important}
+html.dark .wlm-it.danger.on{background:var(--up-bg) !important;color:var(--up) !important}
+html.dark .sess-row:hover{background:var(--bg-muted) !important}
+html.dark .sess-row.on{background:var(--blue-bg) !important}
+html.dark .sess-row.on .sess{color:var(--blue) !important}
+html.dark .ask-sug{color:var(--text-2) !important}
+html.dark .ask-sug:hover,
+html.dark .ask-sug:focus{background:var(--blue-bg) !important;color:var(--text-1) !important}
+html.dark .seg button[aria-pressed="true"]{background:var(--pill-bg) !important;color:var(--pill-fg) !important}
+html.dark .inp{background:var(--bg-muted) !important;color:var(--text-1) !important;border-color:var(--line-strong) !important}
+html.dark .pill,
+html.dark .tag-sug,
+html.dark .qmark{background:var(--bg-muted) !important;color:var(--text-2) !important;border-color:var(--line) !important}
+html.dark .btn,
+html.dark .run-ask-btn,
+html.dark .ask-modal-btn{background:var(--bg-card) !important;color:var(--text-1) !important;border-color:var(--line-strong) !important}
+html.dark .btn.pri,
+html.dark .run-ask-btn.pri{background:var(--pill-bg) !important;color:var(--pill-fg) !important;border-color:var(--pill-bg) !important}
+/* 样式表里留下的浅色灰（#8A919E / #5B6372）在暗底上发闷，统一到当前文字阶。 */
+/* 问问里的链接和重试还写着浅色蓝 #2457D6，深底上几乎看不清。 */
+html.dark .nl,
+html.dark button.nl,
+html.dark .md a,
+html.dark .retryBtn,
+html.dark .tevbtn,
+html.dark .attach-menu button.on{color:#A9C2F6 !important}
+html.dark .tstep,
+html.dark .tprog,
+html.dark .peer-sub,
+html.dark .elicit-skip{color:var(--text-2) !important}
+html.dark .tlab.bad{color:var(--up) !important}
+html.dark .md code,
+html.dark .md pre{background:var(--bg-muted) !important;color:var(--text-1) !important}
+html.dark .sq,
+html.dark .spill{background:var(--blue-bg) !important;color:#A9C2F6 !important;border-color:transparent !important}
+html.dark .wb-greet span,
+html.dark .cp,
+html.dark .sess-del,
+html.dark .grp,
+html.dark .sess-sub,
+html.dark .kbd,
+html.dark .ask-kbd,
+html.dark .instar,
+html.dark .hint,
+html.dark .empty,
+html.dark .skeleton,
+html.dark .sub,
+html.dark .wl .sub,
+html.dark .tag-hint,
+html.dark .wlm-hint,
+html.dark .wlm-k,
+html.dark .dtab,
+html.dark .drow .tg,
+html.dark .ask-pop-head,
+html.dark .ask-modal-body,
+html.dark .run-ask-kicker,
+html.dark .run-ask-note,
+html.dark .slash-sec,
+html.dark .slash-empty,
+html.dark .slash-item .sub,
+html.dark .slash-item .tag,
+html.dark .tools>summary,
+html.dark .facts>summary,
+html.dark .xbtn,
+html.dark .stag,
+html.dark .status,
+html.dark footer{color:var(--text-2) !important}
+html.dark .ask-modal-btn.danger{background:var(--up) !important;color:#fff !important;border-color:transparent !important}
+html.dark .ok,
+html.dark .banner.ok{background:var(--dn-bg) !important;color:var(--dn) !important}
+html.dark .bad,
+html.dark .banner.err{background:var(--up-bg) !important;color:var(--up) !important}
+html.dark .banner.warn{background:var(--warn-bg) !important;color:var(--warn) !important}
+html.dark input::placeholder,
+html.dark textarea::placeholder{color:var(--text-3)}

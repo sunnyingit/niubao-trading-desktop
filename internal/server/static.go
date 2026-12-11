@@ -52,15 +52,14 @@ func (s *Server) handleTasks(w http.ResponseWriter, r *http.Request) {
 	serveStaticFile(w, "static/tasks.html")
 }
 
-// handleStaticAsset serves vendored CSS/fonts/images under /static/vendor/... —
-// the only files besides the three HTML pages that the UI is allowed to
-// fetch. Paths are confined to that prefix so this cannot be used to read
-// the HTML sources (or anything else) out of the embed FS.
+// handleStaticAsset serves jot/theme/plan-glance scripts plus vendored
+// CSS/fonts/images under /static/vendor/... — paths are confined so this
+// cannot be used to read the HTML sources (or anything else) out of the embed FS.
 func (s *Server) handleStaticAsset(w http.ResponseWriter, r *http.Request) {
 	rel := path.Clean("/" + r.PathValue("path"))
 	rel = strings.TrimPrefix(rel, "/")
-	if rel == "jot.js" {
-		data, err := staticFS.ReadFile("static/jot.js")
+	if rel == "jot.js" || rel == "theme.js" || rel == "plan-glance.js" {
+		data, err := staticFS.ReadFile("static/" + rel)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
